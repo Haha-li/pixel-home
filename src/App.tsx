@@ -34,7 +34,7 @@ function App(){
  useEffect(()=>{void refresh().catch(e=>fail(String(e)))},[])
  const [localSettings,saveLocalSettings]=useStore('settings',defaultSettings,v=>!!v&&typeof v==='object')
  const settings=mergeSettings(cloud?cloud.settings:localSettings)
- useEffect(()=>{document.title=settings.pageTitle},[settings.pageTitle])
+ useEffect(()=>{if(cloud!==undefined)document.title=settings.pageTitle},[cloud,settings.pageTitle])
  if(cloud===undefined)return <p role="status">{error||'正在加载像素世界…'}</p>
  const list=cloud?cloud.posts:posts,categories=getCategories(list)
  const coins=cloud?cloud.coins:localCoins

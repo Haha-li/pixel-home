@@ -72,3 +72,7 @@ it('最近84天按发文日期聚合，颜色最多四级',()=>{
  expect(grid[83]).toEqual({date:'2026.01.01',count:5,level:4})
  expect(grid.reduce((n,c)=>n+c.count,0)).toBe(6)
 })
+import {shouldRewriteHtml} from '../../../functions/_middleware'
+it.each(['/', '/admin'])('仅改写 HTML 页面 %s',path=>expect(shouldRewriteHtml(path,'text/html; charset=utf-8')).toBe(true))
+it.each(['/api/bootstrap','/assets/app.js','/favicon.svg'])('跳过接口及资源 %s',path=>expect(shouldRewriteHtml(path,'text/html')).toBe(false))
+it('跳过非 HTML 响应',()=>expect(shouldRewriteHtml('/','application/json')).toBe(false))
