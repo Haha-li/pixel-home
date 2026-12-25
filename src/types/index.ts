@@ -1,0 +1,14 @@
+﻿export type ThemePeriod='day'|'sunset'|'night'
+export type ThemeMode='auto'|ThemePeriod
+export type PageView='home'|'blog'|'projects'|'about'|'post'|'admin'
+export type SearchEngine='local'|'google'|'bing'|'github'
+export type ShortcutItem={id?:number,name:string,url:string}
+export type CoverId='cave'|'desk'|'sakura'|'starry'
+export type BlogPost={id:string,cover:CoverId,likes?:number,title:string,category:string,date:string,minutes:number,summary:string,body:string[],code:string,tip:string}
+export type NavLabels={home:string;blog:string;projects:string;about:string}
+export type ProjectItem={title:string;summary:string;cover:CoverId;url:string}
+export type SiteSettings={
+ pageTitle:string;brandName:string;navLabels:NavLabels;playerTag:string;heroTitle:string;nightSubtitle:string
+ statsTitle:string;hp:number;xp:number;skills:string[];pipesTitle:string;playerTitle:string;trackName:string
+ aboutTitle:string;aboutBody:string;projects:ProjectItem[]
+}

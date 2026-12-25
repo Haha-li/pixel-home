@@ -1,0 +1,7 @@
+name = "pixel-home"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-25"
+[[d1_databases]]
+binding = "DB"
+database_name = "pixel-home-db"
+database_id = "1f170b1b-b6c5-4baf-8cdf-a0bfcf44fdc6"
