@@ -93,3 +93,11 @@ footer svg:last-of-type{filter:drop-shadow(0 0 10px #ffd465)}@keyframes float-cl
  background:#ffedb8;color:#282039;border:2px solid #282039;
  box-shadow:2px 2px #282039;border-radius:5px;
 }
+.pipe-stack{position:relative;display:inline-flex;justify-content:center;padding-top:22px}
+.pipe-stack>svg{position:relative;z-index:1}
+.pipe-shroom{
+ position:absolute;top:2px;left:50%;z-index:0;pointer-events:none;
+ transform:translate(-50%,24px) scale(.75);opacity:0;
+ transition:transform .65s cubic-bezier(.22,1,.36,1),opacity .35s ease;
+}
+[aria-pressed=true] .pipe-shroom{transform:translate(-50%,0) scale(1);opacity:1}

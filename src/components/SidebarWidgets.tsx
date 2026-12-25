@@ -1,4 +1,4 @@
-import {getYearProgress,getCountdownDays} from '../utils/theme'
+﻿import {getYearProgress,getCountdownDays} from '../utils/theme'
 ﻿import {buildActivityGrid,slicePipeCategories} from '../data/posts'
 import type {BlogPost,SiteSettings} from '../types'
 import {Icon} from './PixelArt'
@@ -25,8 +25,11 @@ export function SidebarWidgets(p:{posts:BlogPost[],settings:SiteSettings,categor
  const {pipes,hasMore}=slicePipeCategories(p.categories)
  const pipeClass='flex flex-col items-center gap-1 text-center min-w-0 [overflow-wrap:anywhere]'
  return <aside>{<Stats posts={p.posts} settings={p.settings}/>}<div className="pixel-card widget pipes-widget"><h2>{p.settings.pipesTitle}</h2><div className="grid gap-3 mt-3" style={{gridTemplateColumns:`repeat(${Math.min(4,pipes.length)},minmax(0,1fr))`}}>
-  {pipes.map(c=><button key={c} className={pipeClass} onClick={()=>p.choose(c)} aria-pressed={c===p.category}><Icon name="pipe" size={40}/><span>{c}</span></button>)}
-  {hasMore&&<button className={pipeClass} onClick={p.openAll}><Icon name="pipe" size={40}/><span>更多 ↗</span></button>}</div></div>
+  {pipes.map(c=><button key={c} className={pipeClass} onClick={()=>p.choose(c)} aria-pressed={c===p.category}><span className="pipe-stack">
+    <i className="pipe-shroom" aria-hidden="true"><Icon name="cap" size={24}/></i>
+    <Icon name="pipe" size={40}/>
+   </span><span>{c}</span></button>)}
+  {hasMore&&<button className={pipeClass} onClick={p.openAll}><span className="pipe-stack"><Icon name="pipe" size={40}/></span><span>更多 ↗</span></button>}</div></div>
   <TimeWidget now={p.now} settings={p.settings}/>
  </aside>
 }
