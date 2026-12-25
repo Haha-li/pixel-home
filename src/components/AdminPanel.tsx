@@ -85,7 +85,7 @@ function SettingsForm({settings,submit,busy,notify}:Feedback & {settings:SiteSet
  return <form className="grid gap-4 md:grid-cols-2 [&_h2]:col-span-full [&_h2]:border-b [&_input]:min-w-0 [&_input]:w-full" onSubmit={e=>{
   e.preventDefault()
   const value={...draft,skills:skills.split(/[,，]/).map(s=>s.trim()).filter(Boolean)}
-  if(!validateSettingsInput(value))return notify('请核对必填项、技能标签（最多 32 个，每个 40 字）及项目网址（HTTP 或 HTTPS）。','err')
+  if(!validateSettingsInput(value))return notify('请核对必填项、技能标签（最多 32 个，每个 40 字）及友链网址（HTTP 或 HTTPS）。','err')
   submit(value)
  }}>
  <h2>基础与导航</h2>{field('pageTitle','浏览器标签页标题')}{field('brandName','左上角品牌名')}
@@ -96,14 +96,14 @@ function SettingsForm({settings,submit,busy,notify}:Feedback & {settings:SiteSet
  {(['hp','xp'] as const).map(k=><label key={k}>{k.toUpperCase()}（0–100）<input type="number" required min={0} max={100} value={Number.isNaN(draft[k])?'':draft[k]} onChange={e=>change({...draft,[k]:e.target.valueAsNumber})}/></label>)}
  {field('pipesTitle','分类传送标题')}{field('playerTitle','播放器标题')}{field('trackName','曲目显示名称')}
  <h2>关于页</h2>{field('aboutTitle','关于页标题')}<label className="grid col-span-full">关于页正文<textarea rows={5} maxLength={textLimits.aboutBody} value={draft.aboutBody} onChange={e=>change({...draft,aboutBody:e.target.value})}/></label>
- <h2>项目列表</h2>
- {draft.projects.map((p,i)=><fieldset key={i} className="grid gap-2 border-2 p-4 min-w-0"><legend>项目 {i+1}</legend>
+ <h2>友链列表</h2>
+ {draft.projects.map((p,i)=><fieldset key={i} className="grid gap-2 border-2 p-4 min-w-0"><legend>友链 {i+1}</legend>
  <label>名称<input required maxLength={100} value={p.title} onChange={e=>project(i,{title:e.target.value})}/></label>
  <label>简介<input maxLength={600} value={p.summary} onChange={e=>project(i,{summary:e.target.value})}/></label>
  <label>外链（选填）<input type="url" maxLength={2048} value={p.url} onChange={e=>project(i,{url:e.target.value})}/></label>
  <label>封面　<select value={p.cover} onChange={e=>project(i,{cover:e.target.value as CoverId})}><option value="cave">水晶洞</option><option value="sakura">樱花林</option><option value="desk">书桌</option><option value="starry">星空</option></select></label>
- <button type="button" onClick={()=>change({...draft,projects:draft.projects.filter((_,j)=>i!==j)})}>移除项目</button></fieldset>)}
- <div className="col-span-full flex gap-3 flex-wrap"><button type="button" disabled={draft.projects.length>=100} onClick={()=>change({...draft,projects:[...draft.projects,{title:'',summary:'',cover:'cave',url:''}]})}>＋ 添加项目</button>
+ <button type="button" onClick={()=>change({...draft,projects:draft.projects.filter((_,j)=>i!==j)})}>移除友链</button></fieldset>)}
+ <div className="col-span-full flex gap-3 flex-wrap"><button type="button" disabled={draft.projects.length>=100} onClick={()=>change({...draft,projects:[...draft.projects,{title:'',summary:'',cover:'cave',url:''}]})}>＋ 添加友链</button>
  <button type="button" onClick={()=>{if(confirm('将表单恢复为默认值？保存后生效。')){change(defaultSettings);setSkills(defaultSettings.skills.join('，'));notify('已恢复默认值，保存后生效')}}}>恢复默认</button>
  <button className="bg-amber-300">{busy||'保存设置'}</button></div></form>
 }

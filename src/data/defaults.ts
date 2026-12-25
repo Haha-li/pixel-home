@@ -2,7 +2,7 @@ import {isHttpUrl} from '../utils/storage'
 ﻿import type {SiteSettings,ProjectItem,ShortcutItem} from '../types'
 export const sites:ShortcutItem[]=[]
 export const defaultSettings:SiteSettings={
- pageTitle:'WORLD 1-1 · 像素主页与博客',brandName:'WORLD 1-1',navLabels:{home:'首页',blog:'文章',projects:'项目',about:'关于'},
+ pageTitle:'WORLD 1-1 · 像素主页与博客',brandName:'WORLD 1-1',navLabels:{home:'首页',blog:'文章',projects:'友链',about:'关于'},
  playerTag:'PLAYER 01',heroTitle:'像素漫游日记',nightSubtitle:'欢迎回到像素世界',statsTitle:'PLAYER STATS · 角色档案',
  hp:100,xp:0,skills:[],pipesTitle:'WARP PIPES · 分类传送',playerTitle:'8-BIT PLAYER',trackName:'云端漫步',
  aboutTitle:'你好，我是玩家一号。',aboutBody:'',

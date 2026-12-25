@@ -37,7 +37,7 @@ it('补齐部分配置并裁剪属性',()=>{
  expect([s.hp,s.xp,s.navLabels.home,s.navLabels.blog]).toEqual([100,0,'出发','文章'])
  expect(mergeSettings(null)).toEqual(defaultSettings)
 })
-it('配置校验与项目链接安全',()=>{
+it('配置校验与友链链接安全',()=>{
  expect(validateSettingsInput(defaultSettings)).toBe(true)
  expect(validateSettingsInput({...defaultSettings,pageTitle:' '})).toBe(false)
  expect(validateSettingsInput({...defaultSettings,projects:[{title:'test',cover:'desk',summary:'',url:'javascript:alert(1)'}]})).toBe(false)
