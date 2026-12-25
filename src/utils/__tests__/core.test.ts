@@ -42,3 +42,18 @@ it('配置校验与项目链接安全',()=>{
  expect(validateSettingsInput({...defaultSettings,pageTitle:' '})).toBe(false)
  expect(validateSettingsInput({...defaultSettings,projects:[{title:'test',cover:'desk',summary:'',url:'javascript:alert(1)'}]})).toBe(false)
 })
+import {estimateMinutes,extractSummary,safeHttpUrl,MarkdownView} from '../../components/MarkdownView'
+import {renderToStaticMarkup} from 'react-dom/server'
+import {createElement} from 'react'
+it('估算中英文阅读时间',()=>{
+ expect(estimateMinutes('')).toBe(1)
+ expect(estimateMinutes('文'.repeat(300)+' hello')).toBe(2)
+})
+it('摘要移除格式',()=>expect(extractSummary('## 标题\n**正文** [链接](https://example.com)')).toBe('标题 正文 链接'))
+it('拒绝脚本 URL 和 HTML 注入',()=>{
+ expect(safeHttpUrl('javascript:alert(1)')).toBe(false)
+ const html=renderToStaticMarkup(createElement(MarkdownView,{content:'[危险](javascript:alert) ![图片](data:text/html,bad) <script>\n## 标题\n1. **正文**'}))
+ expect(html).not.toMatch(/href=|src=|<script>/)
+ expect(html).toContain('<h2>标题</h2>')
+ expect(html).toContain('<ol><li><strong>正文</strong></li></ol>')
+})

@@ -1,19 +1,15 @@
 ﻿import {useEffect,useState} from 'react'
 import {defaultSettings,textLimits,validateSettingsInput} from '../data/defaults'
-import type {BlogPost,CoverId,SiteSettings} from '../types'
+import type {CoverId,SiteSettings} from '../types'
 import * as api from '../utils/api'
 
-function draft(form:HTMLFormElement):api.Draft{
- const data=new FormData(form)
- const field=(key:string)=>String(data.get(key))
- return {title:field('title'),category:field('category'),cover:field('cover') as CoverId,minutes:Number(field('minutes')),summary:field('summary'),body:field('body').trim().split(/\n\s*\n/),code:field('code'),tip:field('tip')}
-}
+import {PostEditor} from './PostEditor'
 export function AdminPanel({data,refresh,settings,saveLocalSettings}:{settings:SiteSettings,saveLocalSettings:(s:SiteSettings)=>void,data:api.Bootstrap|null,refresh:()=>Promise<void>}){
  const [token,setToken]=useState(''),[busy,setBusy]=useState(false),[message,report]=useState('')
- const [section,tab]=useState('settings'),[edit,select]=useState<BlogPost>()
+ const [section,tab]=useState('settings')
  async function run(task:()=>Promise<void>){
   setBusy(true);report('')
-  try{await task()}catch(error){report(String(error))}finally{setBusy(false)}
+  try{await task();return true}catch(error){report(String(error));return false}finally{setBusy(false)}
  }
  function login(value:string){return run(async()=>{
   await api.verifyAdminToken(value)
@@ -24,13 +20,13 @@ export function AdminPanel({data,refresh,settings,saveLocalSettings}:{settings:S
   if(saved){await api.verifyAdminToken(saved);setToken(saved)}
  })},[])
  function save(task:()=>Promise<unknown>,form?:HTMLFormElement){return run(async()=>{
-  await task();form?.reset();select(undefined)
+  await task();form?.reset()
   try{await refresh()}catch(error){throw Error('已写入，请刷新页面核对：'+String(error))}
   report('保存成功')
  })}
  function remove(task:()=>Promise<unknown>){if(confirm('确认永久删除这条记录？'))void save(task)}
 
- return <main className="wrap pixel-card p-6 my-8 [&_input]:border [&_textarea]:border [&_select]:border [&_button]:border-2 [&_button]:px-3 [&_button]:py-1 [&_input]:p-2 [&_textarea]:p-2 [&_input]:bg-white [&_textarea]:bg-white">
+ return <main className="admin wrap pixel-card p-6 my-8 [&_input]:border [&_textarea]:border [&_select]:border [&_button]:border-2 [&_button]:px-3 [&_button]:py-1 [&_input]:p-2 [&_textarea]:p-2 [&_input]:bg-white [&_textarea]:bg-white">
  <h1>管理端</h1><p>{data?'已连接 Cloudflare D1':'离线预览 · 仅保存到当前浏览器，不会自动上传。'}</p><p role="status">{busy?'处理中…':message}</p>
  <fieldset disabled={busy} className="min-w-0 mt-5">
  {data&&!token?<form className="flex flex-wrap gap-3" onSubmit={e=>{e.preventDefault();void login(String(new FormData(e.currentTarget).get('token')))}}>
@@ -44,16 +40,8 @@ export function AdminPanel({data,refresh,settings,saveLocalSettings}:{settings:S
  e.preventDefault();const form=e.currentTarget,fields=new FormData(form)
  void save(()=>api.addShortcut(token,{name:String(fields.get('name')),url:String(fields.get('url'))}),form)
  }}><input required name="name" placeholder="名称" maxLength={16}/><input required type="url" name="url" placeholder="https://…"/><button>新增入口</button></form>
- {data.shortcuts.map(s=><div key={s.id} className="flex justify-between gap-3 py-2"><span className="break-all">{s.name} · {s.url}</span><button onClick={()=>remove(()=>api.deleteShortcut(token,s.id))}>删除</button></div>)}</>:<div className="grid md:grid-cols-2 gap-6">
- <div><button onClick={()=>select(undefined)}>＋ 新文章</button>{data.posts.map(p=><div key={p.id} className="flex flex-wrap items-center gap-2 py-3 border-b"><span className="grow break-all">{p.title}</span><button onClick={()=>select(p)}>编辑</button><button onClick={()=>remove(()=>api.deletePost(token,p.id))}>删除</button></div>)}</div>
- <form key={edit?.id||'new'} className="grid gap-3 min-w-0" onSubmit={e=>{
- e.preventDefault();const form=e.currentTarget,p=draft(form)
- void save(()=>edit?api.updatePost(token,edit.id,p):api.createPost(token,p),form)
- }}><h2>{edit?'编辑文章':'新建文章'}</h2>
- <input name="title" required maxLength={160} placeholder="标题" defaultValue={edit?.title}/><input name="category" required maxLength={32} placeholder="分类" defaultValue={edit?.category}/>
- <label>封面　<select name="cover" defaultValue={edit?.cover}><option value="cave">水晶洞</option><option value="sakura">樱花林</option><option value="desk">书桌</option><option value="starry">星空</option></select></label>
- <label>阅读分钟　<input name="minutes" type="number" min="1" max="999" required defaultValue={edit?.minutes||2}/></label>
- <textarea name="summary" required maxLength={600} placeholder="摘要" defaultValue={edit?.summary}/><textarea name="body" required rows={9} placeholder="正文，空行分段" defaultValue={edit?.body.join('\n\n')}/><textarea name="code" placeholder="代码（选填）" defaultValue={edit?.code}/><input name="tip" placeholder="提示（选填）" defaultValue={edit?.tip}/><button>保存并发布</button></form></div>}
+ {data.shortcuts.map(s=><div key={s.id} className="flex justify-between gap-3 py-2"><span className="break-all">{s.name} · {s.url}</span><button onClick={()=>remove(()=>api.deleteShortcut(token,s.id))}>删除</button></div>)}</>:<PostEditor posts={data.posts} remove={id=>remove(()=>api.deletePost(token,id))}
+  publish={(draft,id)=>save(()=>id?api.updatePost(token,id,draft):api.createPost(token,draft))}/>} 
  </>}
  </fieldset></main>
 }
