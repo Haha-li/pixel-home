@@ -1,12 +1,42 @@
-﻿import {useState} from 'react'
+﻿import {useEffect,useRef,useState} from 'react'
 import {Icon,Landscape} from './PixelArt'
 import type {SearchEngine,ShortcutItem,SiteSettings} from '../types'
 import {getGreeting} from '../utils/theme'
 const engines={local:'站内',google:'Google',bing:'Bing',github:'GitHub'}
 const urls={google:'https://www.google.com/search?q=',bing:'https://www.bing.com/search?q=',github:'https://github.com/search?q='}
+const engineKeys=Object.keys(engines) as SearchEngine[]
+const badges={local:'◆',google:'G',bing:'B',github:'GH'}
+function EngineMenu({engine,choose}:{engine:SearchEngine,choose:(key:SearchEngine)=>void}){
+ const [open,toggle]=useState(false)
+ const wrap=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement>(null)
+ function close(){toggle(false);trigger.current?.focus()}
+ useEffect(()=>{
+  if(!open)return
+  wrap.current?.querySelector<HTMLButtonElement>('[aria-selected=true]')?.focus()
+  function outside(e:PointerEvent){if(!wrap.current?.contains(e.target as Node))toggle(false)}
+  document.addEventListener('pointerdown',outside)
+  return ()=>document.removeEventListener('pointerdown',outside)
+ },[open])
+ return <div ref={wrap} className="engine-wrap" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))toggle(false)}} onKeyDown={e=>{
+  if(e.key==='Escape'&&open){e.preventDefault();close();return}
+  if(!['ArrowDown','ArrowUp'].includes(e.key))return
+  e.preventDefault()
+  if(!open){toggle(true);return}
+  const options=Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role=option]'))
+  const index=options.indexOf(e.target as HTMLButtonElement)
+  options[(index+(e.key==='ArrowDown'?1:-1)+options.length)%options.length].focus()
+ }}>
+  <button type="button" ref={trigger} className="engine-btn" aria-label={'搜索引擎：'+engines[engine]} aria-haspopup="listbox" aria-expanded={open} onClick={()=>toggle(!open)}>{engines[engine]} <span aria-hidden="true">▾</span></button>
+  {open&&<div className="engine-menu" role="listbox" aria-label="搜索引擎">
+   {engineKeys.map(key=><button key={key} type="button" role="option" tabIndex={-1} aria-selected={key===engine} onMouseDown={e=>e.preventDefault()} onClick={()=>{choose(key);close()}}>
+    <span aria-hidden="true">{badges[key]}</span>{engines[key]}{key===engine&&<b aria-hidden="true">✓</b>}
+   </button>)}
+  </div>}
+ </div>
+}
 export function Search({query,filter}:{query:string,filter:(q:string)=>void}){
  const [engine,set]=useState<SearchEngine>('local'),[external,edit]=useState('')
- return <form className="search pixel-card" onSubmit={e=>{e.preventDefault();if(engine==='local'){document.getElementById('posts')?.scrollIntoView();return}window.open(urls[engine]+encodeURIComponent(external),'_blank','noopener,noreferrer')}}><select aria-label="搜索引擎" value={engine} onChange={e=>{set(e.target.value as SearchEngine);filter('')}}>{Object.entries(engines).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select><input type="search" aria-label="搜索" placeholder={engine==='local'?'搜索文章、灵感与笔记…':'搜索网页…'} value={engine==='local'?query:external} onChange={e=>(engine==='local'?filter:edit)(e.target.value)}/><button>搜索 ↗</button></form>
+ return <form className="search pixel-card" onSubmit={e=>{e.preventDefault();if(engine==='local'){document.getElementById('posts')?.scrollIntoView();return}window.open(urls[engine]+encodeURIComponent(external),'_blank','noopener,noreferrer')}}><EngineMenu engine={engine} choose={key=>{set(key);filter('')}}/><input type="search" aria-label="搜索" placeholder={engine==='local'?'搜索文章、灵感与笔记…':'搜索网页…'} value={engine==='local'?query:external} onChange={e=>(engine==='local'?filter:edit)(e.target.value)}/><button>搜索 ↗</button></form>
 }
 export function Block({hit,count}:{hit:()=>void,count:number}){
  const [n,set]=useState(0)
