@@ -94,3 +94,7 @@ wrangler.toml      Pages 构建目录与 D1 绑定
 
 1. 在 [src/types/index.ts](src/types/index.ts) 的 `COVER_IDS` 和 `COVER_LABELS` 中添加唯一标识与显示名称。保留旧标识，避免已有文章和友链丢失封面。
 2. 在 [PixelArt.tsx](src/components/PixelArt.tsx) 的 `Cover` 中补充背景色和对应的 SVG 图形，沿用 `160 × 60` 画布。文章编辑器、友链设置和后端校验会自动使用新清单。
+
+## 开源协议
+
+本项目基于 MIT 协议开源，详见 [LICENSE](LICENSE)。
