@@ -3,10 +3,11 @@ import {defaultSettings,textLimits,validateSettingsInput} from '../data/defaults
 import type {CoverId,SiteSettings} from '../types'
 import * as api from '../utils/api'
 
+import {Cover,Icon} from './PixelArt'
 import {PostEditor} from './PostEditor'
 type Notice={text:string,kind:'ok'|'err'|'info'}
 export type Feedback={busy:string,notify:(text:string,kind?:Notice['kind'])=>void}
-export function AdminPanel({data,refresh,settings,saveLocalSettings}:{settings:SiteSettings,saveLocalSettings:(s:SiteSettings)=>void,data:api.Bootstrap|null,refresh:()=>Promise<void>}){
+export function AdminPanel({data,refresh,settings,saveLocalSettings,backHome}:{backHome:()=>void,settings:SiteSettings,saveLocalSettings:(s:SiteSettings)=>void,data:api.Bootstrap|null,refresh:()=>Promise<void>}){
  const [token,setToken]=useState(''),[busy,setBusy]=useState(''),[message,report]=useState<Notice>()
  function notify(text:string,kind:Notice['kind']='info'){report({text,kind})}
  useEffect(()=>{
@@ -34,15 +35,32 @@ export function AdminPanel({data,refresh,settings,saveLocalSettings}:{settings:S
  },label+'中…')}
  function remove(task:()=>Promise<unknown>){if(confirm('确认永久删除这条记录？'))void save(task,undefined,'删除')}
 
+ const [visible,setVisible]=useState(false)
+ const toast=(busy||message)&&<div role={message?.kind==='err'?'alert':'status'} className={'admin-toast '+(message?.kind||'info')}>
+  {busy||message?.text}{!busy&&<button aria-label="关闭提示" onClick={()=>report(undefined)}>×</button>}
+ </div>
+ if(data&&!token)return <main className="admin admin-login pixel-card">
+  {toast}
+  <div className="admin-login-banner"><Cover id="starry"/><span><Icon name="hero" size={56}/></span></div>
+  <div className="admin-login-body">
+   <h1>控制台登录</h1><p>输入管理员密钥以管理站点与文章</p>
+   <form onSubmit={e=>{e.preventDefault();void login(String(new FormData(e.currentTarget).get('token')))}}>
+    <label htmlFor="admin-key">管理员密钥</label>
+    <div className="token-box">
+     <input id="admin-key" type={visible?'text':'password'} name="token" autoComplete="current-password" required placeholder="请输入密钥" disabled={!!busy}/>
+     <button type="button" disabled={!!busy} onClick={()=>setVisible(v=>!v)}>{visible?'隐藏':'显示'}</button>
+    </div>
+    <button className="gold" disabled={!!busy}>{busy||'进入控制台 ↗'}</button>
+   </form>
+   <button className="back-home" onClick={backHome}>← 返回首页</button>
+  </div>
+ </main>
  return <main className="admin wrap pixel-card p-6 my-8 [&_input]:border [&_textarea]:border [&_select]:border [&_button]:border-2 [&_button]:px-3 [&_button]:py-1 [&_input]:p-2 [&_textarea]:p-2 [&_input]:bg-white [&_textarea]:bg-white">
- <h1>管理端</h1><p>{data?'已连接 Cloudflare D1':'离线预览 · 仅保存到当前浏览器，不会自动上传。'}</p>{(busy||message)&&<div role={message?.kind==='err'?'alert':'status'} className={'admin-toast '+(message?.kind||'info')}>
-   {busy||message?.text}{!busy&&<button aria-label="关闭提示" onClick={()=>report(undefined)}>×</button>}
-  </div>}
- <fieldset disabled={!!busy} onInvalid={e=>notify((e.target as HTMLInputElement).validationMessage,'err')} className="min-w-0 mt-5">
- {data&&!token?<form className="flex flex-wrap gap-3" onSubmit={e=>{e.preventDefault();void login(String(new FormData(e.currentTarget).get('token')))}}>
- <input type="password" name="token" required placeholder="管理员令牌" aria-label="管理员令牌"/><button>{busy||'登录'}</button></form>:<>
- <div className="flex gap-3 flex-wrap mb-5"><button aria-pressed={section==='settings'} onClick={()=>tab('settings')}>站点设置</button>
- {data&&<><button aria-pressed={section==='posts'} onClick={()=>tab('posts')}>文章管理</button><button aria-pressed={section==='links'} onClick={()=>tab('links')}>快捷入口</button><button onClick={()=>{notify('已退出登录');setToken('');sessionStorage.removeItem('pixel-admin')}}>退出登录</button></>}</div>
+ {toast}
+ <fieldset disabled={!!busy} onInvalid={e=>notify((e.target as HTMLInputElement).validationMessage,'err')} className="min-w-0">
+ <div className="admin-header"><h1><Icon name="hero"/>控制台</h1><button aria-pressed={section==='settings'} onClick={()=>tab('settings')}>站点设置</button>
+ {data&&<><button aria-pressed={section==='posts'} onClick={()=>tab('posts')}>文章管理</button><button aria-pressed={section==='links'} onClick={()=>tab('links')}>快捷入口</button><button onClick={()=>{notify('已退出登录');setVisible(false);setToken('');sessionStorage.removeItem('pixel-admin')}}>退出登录</button></>}</div>
+ {!data&&<p className="mb-4 text-sm text-stone-600">离线预览 · 当前修改仅保存在本机浏览器</p>}
   {section==='settings'||!data?<SettingsForm busy={busy} notify={notify} settings={settings} submit={value=>{
   if(data)return save(()=>api.updateSettings(token,value))
   saveLocalSettings(value);notify('本地设置已应用','ok')
@@ -52,7 +70,6 @@ export function AdminPanel({data,refresh,settings,saveLocalSettings}:{settings:S
  }}><input required name="name" placeholder="名称" maxLength={16}/><input required type="url" name="url" placeholder="https://…"/><button>{busy==='添加中…'?busy:'新增入口'}</button></form>
  {data.shortcuts.map(s=><div key={s.id} className="flex justify-between gap-3 py-2"><span className="break-all">{s.name} · {s.url}</span><button onClick={()=>remove(()=>api.deleteShortcut(token,s.id))}>删除</button></div>)}</>:<PostEditor busy={busy} notify={notify} posts={data.posts} remove={id=>remove(()=>api.deletePost(token,id))}
   publish={(draft,id)=>save(()=>id?api.updatePost(token,id,draft):api.createPost(token,draft),undefined,id?'保存':'发布')}/>} 
- </>}
  </fieldset></main>
 }
 

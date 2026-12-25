@@ -63,3 +63,21 @@ body{font:15px/1.55 system-ui,sans-serif;color:#252035}button,a,select{cursor:po
  .mobile-cats{display:flex;padding-top:14px;padding-right:4px}
  .mobile-cats button{flex:none;min-height:40px}
 }
+.admin-login{width:min(440px,92%);margin:clamp(24px,6vw,48px) auto;overflow:hidden;padding:0}
+.admin-login-banner{position:relative;background:#252957}
+.admin-login-banner .cover{height:136px}
+.admin-login-banner span{position:absolute;left:50%;bottom:-35px;transform:translateX(-50%);padding:10px;background:#ffe59b;border:3px solid #211e32;border-radius:14px;box-shadow:3px 3px #211e32}
+.admin-login-body{text-align:center;padding:52px clamp(20px,6vw,38px) 22px}
+.admin-login-body h1{font-size:27px;letter-spacing:1px}
+.admin-login-body p{color:#685969;font-size:14px;margin:4px 0 24px}
+.admin-login-body form{text-align:left;font-weight:700;font-size:14px}
+.token-box{display:flex;align-items:center;background:#fffef9;border:2px solid #302b3d;border-radius:6px;margin:7px 0 20px;padding:3px}
+.token-box:focus-within{box-shadow:0 0 0 3px #f8c247}
+.token-box input{flex:1;padding:10px;font-size:16px;outline:none;font-weight:400}
+.token-box button,.admin-login .back-home{box-shadow:none;padding:10px;color:#55455d;font-size:14px}
+.admin-login .gold{width:100%;border:2px solid #211e32;font-size:16px;padding:12px}
+.admin-login .back-home{margin-top:16px}
+.admin-header,.admin-header h1{display:flex;align-items:center;gap:10px}
+.admin-header{flex-wrap:wrap;border-bottom:2px dashed #c0a684;padding-bottom:18px;margin-bottom:22px}
+.admin-header h1{font-size:23px;margin-right:auto}
+@media(max-width:650px){.admin-header h1{width:100%}.admin-header button{padding:7px;font-size:13px}.admin-login-banner .cover{height:112px}}

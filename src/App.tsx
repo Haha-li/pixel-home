@@ -68,7 +68,7 @@ function App(){
  {(page==='home'||page==='blog')&&<main className={'wrap board '+(page==='blog'?'blog-view':day?'':'bento')}>{grid}{sidebar}</main>}
  {page==='post'&&post&&<ArticleReader post={post} count={count} like={like} back={()=>go(previous)}/>}
  {(page==='about'||page==='projects')&&<ProjectsAndAbout posts={list} settings={settings} about={page==='about'}/>}
- {page==='admin'&&<AdminPanel settings={settings} saveLocalSettings={saveLocalSettings} data={cloud} refresh={refresh}/>}
+ {page==='admin'&&<AdminPanel backHome={()=>go('home')} settings={settings} saveLocalSettings={saveLocalSettings} data={cloud} refresh={refresh}/>}
  <GroundFooter/></div>
 }
 createRoot(document.getElementById('root')!).render(<App/>)
