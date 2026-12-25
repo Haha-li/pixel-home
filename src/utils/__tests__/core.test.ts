@@ -76,3 +76,18 @@ import {shouldRewriteHtml} from '../../../functions/_middleware'
 it.each(['/', '/admin'])('仅改写 HTML 页面 %s',path=>expect(shouldRewriteHtml(path,'text/html; charset=utf-8')).toBe(true))
 it.each(['/api/bootstrap','/assets/app.js','/favicon.svg'])('跳过接口及资源 %s',path=>expect(shouldRewriteHtml(path,'text/html')).toBe(false))
 it('跳过非 HTML 响应',()=>expect(shouldRewriteHtml('/','application/json')).toBe(false))
+import {getYearProgress,getCountdownDays} from '../theme'
+it('元旦及闰年年度进度',()=>{
+ expect(getYearProgress(new Date(2026,0,1))).toEqual({percent:0,dayOfYear:1,totalDays:365,daysLeft:364})
+ expect(getYearProgress(new Date(2024,11,31))).toMatchObject({dayOfYear:366,totalDays:366,daysLeft:0})
+ expect(getYearProgress(new Date(2026,6,2,12)).percent).toBe(50)
+})
+it('倒计时按日历日计算',()=>{
+ const today=new Date(2024,1,29,23)
+ expect(['2024-03-01','2024-02-29','2024-02-28','2026-02-29',''].map(d=>getCountdownDays(d,today))).toEqual([1,0,-1,null,null])
+})
+it('倒计时配置校验及旧数据兼容',()=>{
+ expect(validateSettingsInput({...defaultSettings,countdownDate:'2024-02-29'})).toBe(true)
+ expect(validateSettingsInput({...defaultSettings,countdownDate:'2026-02-29'})).toBe(false)
+ expect(mergeSettings({playerTitle:'旧标题'}).countdownDate).toBe('')
+})

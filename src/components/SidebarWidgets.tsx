@@ -1,3 +1,4 @@
+import {getYearProgress,getCountdownDays} from '../utils/theme'
 ﻿import {buildActivityGrid,slicePipeCategories} from '../data/posts'
 import type {BlogPost,SiteSettings} from '../types'
 import {Icon} from './PixelArt'
@@ -20,11 +21,32 @@ export function Stats({settings,posts}:{posts:BlogPost[],settings:SiteSettings})
  <div className="heat-legend"><span>最近 84 天发文</span><span>少</span>
   {intensity.map((opacity,i)=><i key={i} style={{opacity}} title={i===4?'4 篇及以上':i+' 篇'}/>)}<span>多</span>
  </div></div>}
-export function SidebarWidgets(p:{posts:BlogPost[],settings:SiteSettings,categories:string[],openAll:()=>void,category:string,choose:(s:string)=>void,playing:boolean,play:()=>void}) {
+export function SidebarWidgets(p:{posts:BlogPost[],settings:SiteSettings,categories:string[],openAll:()=>void,category:string,choose:(s:string)=>void,now:Date}) {
  const {pipes,hasMore}=slicePipeCategories(p.categories)
  const pipeClass='flex flex-col items-center gap-1 text-center min-w-0 [overflow-wrap:anywhere]'
  return <aside>{<Stats posts={p.posts} settings={p.settings}/>}<div className="pixel-card widget pipes-widget"><h2>{p.settings.pipesTitle}</h2><div className="grid gap-3 mt-3" style={{gridTemplateColumns:`repeat(${Math.min(4,pipes.length)},minmax(0,1fr))`}}>
   {pipes.map(c=><button key={c} className={pipeClass} onClick={()=>p.choose(c)} aria-pressed={c===p.category}><Icon name="pipe" size={40}/><span>{c}</span></button>)}
-  {hasMore&&<button className={pipeClass} onClick={p.openAll}><Icon name="pipe" size={40}/><span>更多 ↗</span></button>}</div></div><div className="pixel-card widget flex gap-3 items-center"><Icon name="tape" size={52}/><div className="grow"><b>{p.settings.playerTitle}</b><p>{p.settings.trackName} {p.playing&&<i className="bars">▂▅▇▃</i>}</p></div><button className="play-btn" aria-label={p.playing?'暂停':'播放'} onClick={p.play}>{p.playing?'Ⅱ':'▶'}</button></div></aside>}
+  {hasMore&&<button className={pipeClass} onClick={p.openAll}><Icon name="pipe" size={40}/><span>更多 ↗</span></button>}</div></div>
+  <TimeWidget now={p.now} settings={p.settings}/>
+ </aside>
+}
+function countdownText(days:number,label:string){
+ if(days===0)return '🎉 '+label+' 就是今天！'
+ if(days<0)return '✓ '+label+' 已过 '+(-days)+' 天'
+ return '⚑ 距离 '+label+' 还有 '+days+' 天'
+}
+function TimeWidget({now,settings}:{now:Date,settings:SiteSettings}){
+ const {percent,dayOfYear,totalDays,daysLeft}=getYearProgress(now)
+ const days=getCountdownDays(settings.countdownDate,now)
+ return <div className="pixel-card widget">
+  <h2>{settings.timeWidgetTitle}</h2>
+  <div className="flex items-center justify-between my-3"><span>{now.getFullYear()} 年已过去</span><b>{percent.toFixed(1)}%</b></div>
+  <div className="stat-bar" role="progressbar" aria-label="年度进度" aria-valuenow={percent}>
+   <div className="stat-fill year" style={{width:percent+'%'}}/>
+  </div>
+  <p className="mt-2">第 {dayOfYear} / {totalDays} 天 · 剩余 {daysLeft} 天</p>
+  {days!==null&&<div className="countdown-pill">{countdownText(days,settings.countdownLabel.trim()||settings.countdownDate)}</div>}
+ </div>
+}
 
 

@@ -1,16 +1,19 @@
+import {getCountdownDays} from '../utils/theme'
 import {isHttpUrl} from '../utils/storage'
 ﻿import type {SiteSettings,ProjectItem,ShortcutItem} from '../types'
 export const sites:ShortcutItem[]=[]
 export const defaultSettings:SiteSettings={
  pageTitle:'WORLD 1-1 · 像素主页与博客',brandName:'WORLD 1-1',navLabels:{home:'首页',blog:'文章',projects:'友链',about:'关于'},
  playerTag:'PLAYER 01',heroTitle:'像素漫游日记',nightSubtitle:'欢迎回到像素世界',statsTitle:'PLAYER STATS · 角色档案',
- hp:100,xp:0,skills:[],pipesTitle:'WARP PIPES · 分类传送',playerTitle:'8-BIT PLAYER',trackName:'云端漫步',
+ hp:100,xp:0,skills:[],pipesTitle:'WARP PIPES · 分类传送',timeWidgetTitle:'TIME QUEST · 时间进度',countdownLabel:'',countdownDate:'',
  aboutTitle:'你好，我是玩家一号。',aboutBody:'',
  projects:[]
 }
-export const textLimits={pageTitle:120,brandName:30,playerTag:36,heroTitle:48,nightSubtitle:100,statsTitle:60,pipesTitle:60,playerTitle:40,trackName:60,aboutTitle:100,aboutBody:8000}
+export const textLimits={pageTitle:120,brandName:30,playerTag:36,heroTitle:48,nightSubtitle:100,statsTitle:60,pipesTitle:60,timeWidgetTitle:40,countdownLabel:40,countdownDate:10,aboutTitle:100,aboutBody:8000}
 function validText(s:unknown,max:number){return typeof s==='string'&&!!s.trim()&&s.length<=max}
 function validSetting(k:keyof typeof textLimits,value:unknown){
+ if(k==='countdownDate')return typeof value==='string'&&(value===''||getCountdownDays(value)!==null)
+ if(k==='countdownLabel')return typeof value==='string'&&value.length<=textLimits.countdownLabel
  if(k==='aboutBody')return typeof value==='string'&&value.length<=textLimits.aboutBody
  return validText(value,textLimits[k])
 }

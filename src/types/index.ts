@@ -9,6 +9,6 @@ export type NavLabels={home:string;blog:string;projects:string;about:string}
 export type ProjectItem={title:string;summary:string;cover:CoverId;url:string}
 export type SiteSettings={
  pageTitle:string;brandName:string;navLabels:NavLabels;playerTag:string;heroTitle:string;nightSubtitle:string
- statsTitle:string;hp:number;xp:number;skills:string[];pipesTitle:string;playerTitle:string;trackName:string
+ statsTitle:string;hp:number;xp:number;skills:string[];pipesTitle:string;timeWidgetTitle:string;countdownLabel:string;countdownDate:string
  aboutTitle:string;aboutBody:string;projects:ProjectItem[]
 }

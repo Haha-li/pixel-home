@@ -1,5 +1,5 @@
-﻿// 浏览器主线程独占音频上下文；循环只在用户点击后启动。
-let ctx:AudioContext|undefined, timer:number|undefined
+﻿// 浏览器主线程独占音频上下文。
+let ctx:AudioContext|undefined
 export let enabled=false
 function wake(){
  if(!ctx)ctx=new AudioContext()
@@ -17,9 +17,3 @@ export function playPowerUp(){if(enabled)tone(840,.28)}
 export function playPipe(){if(enabled)tone(164,.22)}
 export function playJump(){if(enabled)tone(467,.13)}
 export function toggleSound(){enabled=!enabled;playCoin();return enabled}
-export function toggleBgm(){
- if(timer!==undefined){clearInterval(timer);timer=undefined;return false}
- const notes=[294,440,554,330,494,370,0,247,330,554,659,494,370,440,277,0];let i=0
- function beat(){const f=notes[i++%notes.length];if(f)tone(f,.39)}
- beat();timer=window.setInterval(beat,285);return true
-}

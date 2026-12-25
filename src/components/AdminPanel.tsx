@@ -94,7 +94,9 @@ function SettingsForm({settings,submit,busy,notify}:Feedback & {settings:SiteSet
  <h2>侧边栏</h2>{field('statsTitle','角色卡标题')}
  <label>技能标签（逗号分隔）<input value={skills} onChange={e=>setSkills(e.target.value)}/></label>
  {(['hp','xp'] as const).map(k=><label key={k}>{k.toUpperCase()}（0–100）<input type="number" required min={0} max={100} value={Number.isNaN(draft[k])?'':draft[k]} onChange={e=>change({...draft,[k]:e.target.valueAsNumber})}/></label>)}
- {field('pipesTitle','分类传送标题')}{field('playerTitle','播放器标题')}{field('trackName','曲目显示名称')}
+ {field('pipesTitle','分类传送标题')}{field('timeWidgetTitle','时间进度标题')}
+ <label>倒计时名称（选填）<input maxLength={textLimits.countdownLabel} value={draft.countdownLabel} onChange={e=>change({...draft,countdownLabel:e.target.value})}/></label>
+ <label>倒计时目标日（选填）<input type="date" value={draft.countdownDate} onChange={e=>change({...draft,countdownDate:e.target.value})}/></label>
  <h2>关于页</h2>{field('aboutTitle','关于页标题')}<label className="grid col-span-full">关于页正文<textarea rows={5} maxLength={textLimits.aboutBody} value={draft.aboutBody} onChange={e=>change({...draft,aboutBody:e.target.value})}/></label>
  <h2>友链列表</h2>
  {draft.projects.map((p,i)=><fieldset key={i} className="grid gap-2 border-2 p-4 min-w-0"><legend>友链 {i+1}</legend>
