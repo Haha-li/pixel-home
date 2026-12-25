@@ -11,7 +11,7 @@ import {ArticleReader} from './components/ArticleReader'
 import {filterPosts,posts,getCategories} from './data/posts'
 import {labels,getEffectivePeriod} from './utils/theme'
 import {useStore} from './utils/storage'
-import {playCoin,playPipe,playPowerUp,toggleSound} from './utils/sound'
+import {playCoin,playPipe,playPowerUp} from './utils/sound'
 import type {PageView,ThemeMode,BlogPost} from './types'
 import {AdminPanel} from './components/AdminPanel'
 import {fetchBootstrap,incrementCoins,likePost,type Bootstrap} from './utils/api'
@@ -23,7 +23,6 @@ function App(){
  const [page,setPage]=useState<PageView>(adminRoute?'admin':'home'),[previous,remember]=useState<PageView>('home'),[post,select]=useState<BlogPost|null>(null)
  const [query,filter]=useState(''),[category,setCategory]=useState('全部')
  const [localCoins,save]=useStore('coins',0 as number,validCount),[localLikes,vote]=useStore<Record<string,number>>('likes',{},v=>!!v&&typeof v==='object'&&!Array.isArray(v)&&Object.values(v).every(validCount))
- const [sound,mute]=useState(false)
  useEffect(()=>{const sync=()=>tick(new Date());const id=setInterval(sync,1000);document.addEventListener('visibilitychange',sync);return ()=>{clearInterval(id);document.removeEventListener('visibilitychange',sync)}},[])
  const [cloud,setCloud]=useState<Bootstrap|null>(),[error,fail]=useState('')
  async function refresh(){
@@ -58,7 +57,7 @@ function App(){
  function choose(v:string){setCategory(v);playPipe()}
  const categoryButtons=categories.map(c=><button key={c} aria-pressed={category===c} onClick={()=>choose(c)}>{c}</button>)
  const sidebar=<SidebarWidgets posts={list} settings={settings} categories={categories} openAll={()=>go('blog')} now={now} category={category} choose={choose}/>
- return <div className={'world '+period}><TopHud settings={settings} page={page} go={go} period={period} mode={mode} change={change} coins={coins} sound={sound} mute={()=>mute(toggleSound())}/>
+ return <div className={'world '+period}><TopHud settings={settings} page={page} go={go} period={period} mode={mode} change={change} coins={coins}/>
  {page==='home'&&<HeroStage settings={settings} date={now} day={day} filter={filter} query={query} coins={coins} links={cloud?.shortcuts} hit={hit}/>}
  {page==='home'&&<div className="wrap cat-pills mobile-cats flex gap-2 overflow-x-auto pb-1">{categoryButtons}</div>}
  {page==='blog'&&<div className="wrap py-8"><Search query={query} filter={filter}/>

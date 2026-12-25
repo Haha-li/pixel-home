@@ -143,3 +143,14 @@ body{font:15px/1.55 system-ui,sans-serif;color:#252035}button,a,select{cursor:po
 @keyframes wave{from{transform:skewX(-3deg)}to{transform:skewX(4deg)}}
 @keyframes card-in{from{opacity:0;transform:translateY(10px)}}
 @keyframes coin-hop{45%{transform:translateY(-5px) scale(1.12)}}
+.footer-pipe{position:relative;display:inline-flex;justify-content:center;padding-top:34px}
+.footer-pipe>svg{position:relative;z-index:1}
+.piranha{position:absolute;top:2px;left:50%;z-index:0;pointer-events:none;transform:translate(-50%,36px);opacity:0}
+@media(prefers-reduced-motion:no-preference){
+ .piranha{animation:piranha-peek 5s ease-in-out infinite}
+}
+@keyframes piranha-peek{
+ 0%,54%,96%,100%{transform:translate(-50%,36px);opacity:0}
+ 56%,94%{transform:translate(-50%,36px);opacity:1}
+ 66%,82%{transform:translate(-50%,0);opacity:1}
+}

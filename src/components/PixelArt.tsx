@@ -1,5 +1,12 @@
 ﻿import type {BlogPost} from '../types'
 const icons={
+ piranha:<>
+  <path fill="#164835" d="M7 8h2v8H7zM1 10h4v1h2v4H4v-1H2v-2H1zm14 1h-4v1H9v4h3v-1h2v-2h1z"/>
+  <path fill="#85d64b" d="M2 11h3v1h1v2H5v-1H3v-1H2zm11 1h-2v1h-1v2h1v-1h2z"/>
+  <path fill="#522339" d="M1 3h2V1h3v2h1v2h2V3h1V1h3v2h2v5h-2v2h-3v1H6v-1H3V8H1z"/>
+  <path fill="#ed4841" d="M2 4h2V2h1v3h1v2h4V5h1V2h1v2h2v3h-2v2H4V7H2z"/>
+  <path fill="#fff4cf" d="M5 2h1v2h1v1H5zm5 0h1v3H9V4h1zM6 6h1v1H6zm3 0h1v1H9zM3 5h1v1H3zm9 1h1v1h-1zM6 8h2v1H6z"/>
+ </>,
  coin:<><path fill="#ec8728" d="M4 1h8v2h2v10h-2v2H4v-2H2V3h2z"/><path fill="#ffda38" d="M5 2h6v2h1v8h-2v2H5v-2H4V4h1z"/><path fill="#fff9a4" d="M6 4h2v7H6z"/></>,
  star:<path fill="#ffd63e" stroke="#9d502d" d="M8 0l2 5 6 1-4 4 1 5-5-3-5 3 1-5-4-4 6-1z"/>,
  cap:<><path fill="#ffe1aa" d="M6 8h4v7H6z"/><path fill="#f34c45" d="M1 11V7h2V4h3V2h5v2h2v3h2v4z"/><path fill="#fff5cc" d="M5 5h3v2H5zm5 3h2v2h-2z"/></>,
