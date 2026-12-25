@@ -65,7 +65,7 @@ function App(){
   <div className="pixel-card" role={error?'alert':'status'}>
    {error?<><p>加载失败：{error}</p><button className="switch" onClick={load}>重试</button></>:<>
     <div className="loading-party"><Icon name="hero" size={48}/><Icon name="coin" size={24}/></div>
-    <strong>WORLD 1-1</strong>
+    <strong>LOADING...</strong>
     <div className="stat-bar" aria-hidden="true"><div className="stat-fill year"/></div><small>正在进入像素世界…</small>
    </>}
   </div>
