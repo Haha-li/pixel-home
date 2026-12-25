@@ -7,11 +7,11 @@ import {SidebarWidgets} from './components/SidebarWidgets'
 import {PostGrid} from './components/PostGrid'
 import {GroundFooter} from './components/GroundFooter'
 import {ProjectsAndAbout} from './components/ProjectsAndAbout'
-import {Icon} from './components/PixelArt'
+import {Icon,Landscape} from './components/PixelArt'
 import {ArticleReader} from './components/ArticleReader'
 import {filterPosts,posts,getCategories} from './data/posts'
 import {labels,getEffectivePeriod} from './utils/theme'
-import {useStore} from './utils/storage'
+import {useStore,validLink} from './utils/storage'
 import {playCoin,playPipe,playPowerUp} from './utils/sound'
 import type {PageView,ThemeMode,BlogPost} from './types'
 import {AdminPanel} from './components/AdminPanel'
@@ -19,17 +19,40 @@ import {fetchBootstrap,incrementCoins,likePost,type Bootstrap} from './utils/api
 const adminRoute=location.pathname==='/admin'||location.hash==='#/admin'
 import {defaultSettings,mergeSettings} from './data/defaults'
 function validCount(n:number){return Number.isSafeInteger(n)&&n>=0}
+const cacheKey='world:bootstrap'
+function readBootstrapCache():Bootstrap|undefined{
+ // 管理端必须基于最新数据编辑，避免旧表单覆盖云端配置。
+ if(adminRoute)return undefined
+ try{
+  const raw=localStorage.getItem(cacheKey)
+  if(!raw)return undefined
+  const data:Bootstrap=JSON.parse(raw)
+  if(!Array.isArray(data.posts)||!data.posts.every(validCachedPost))throw Error('文章缓存无效')
+  if(!Array.isArray(data.shortcuts)||!data.shortcuts.every(validLink)||!validCount(data.coins))throw Error('站点缓存无效')
+  return data
+ }catch(error){console.warn('首屏缓存不可用',error);return undefined}
+}
+function validCachedPost(p:BlogPost){
+ if(!p||!Array.isArray(p.body)||!p.body.every(s=>typeof s==='string'))return false
+ return [p.id,p.date,p.title,p.category,p.summary,p.cover,p.code,p.tip].every(s=>typeof s==='string')&&Number.isInteger(p.minutes)
+}
+function writeBootstrapCache(data:Bootstrap){
+ try{localStorage.setItem(cacheKey,JSON.stringify(data))}
+ catch(error){console.warn('无法缓存首屏数据',error)}
+}
 function App(){
  const [now,tick]=useState(new Date()),[mode,change]=useStore<ThemeMode>('themeMode','auto',v=>Object.prototype.hasOwnProperty.call(labels,v))
  const [page,setPage]=useState<PageView>(adminRoute?'admin':'home'),[previous,remember]=useState<PageView>('home'),[post,select]=useState<BlogPost|null>(null)
  const [query,filter]=useState(''),[category,setCategory]=useState('全部')
  const [localCoins,save]=useStore('coins',0 as number,validCount),[localLikes,vote]=useStore<Record<string,number>>('likes',{},v=>!!v&&typeof v==='object'&&!Array.isArray(v)&&Object.values(v).every(validCount))
  useEffect(()=>{const sync=()=>tick(new Date());const id=setInterval(sync,1000);document.addEventListener('visibilitychange',sync);return ()=>{clearInterval(id);document.removeEventListener('visibilitychange',sync)}},[])
- const [cloud,setCloud]=useState<Bootstrap|null>(),[error,fail]=useState('')
+ const [cloud,setCloud]=useState<Bootstrap|null|undefined>(readBootstrapCache),[error,fail]=useState('')
  async function refresh(){
   const data=await fetchBootstrap()
   if(cloud&&!data)throw Error('云端连接中断')
-  setCloud(data);setCategory('全部')
+  if(data)writeBootstrapCache(data)
+  setCloud(data)
+  setCategory(current=>data&&getCategories(data.posts).includes(current)?current:'全部')
  }
  function load(){fail('');void refresh().catch(e=>fail(String(e)))}
  useEffect(load,[])
@@ -37,13 +60,16 @@ function App(){
  const settings=mergeSettings(cloud?cloud.settings:localSettings)
  useEffect(()=>{if(cloud!==undefined)document.title=settings.pageTitle},[cloud,settings.pageTitle])
  const period=getEffectivePeriod(mode,now)
- if(cloud===undefined)return <main className={'world loading-screen '+period}>
+ if(cloud===undefined||error)return <main className={'world loading-screen '+period}>
+  <Landscape/>
   <div className="pixel-card" role={error?'alert':'status'}>
    {error?<><p>加载失败：{error}</p><button className="switch" onClick={load}>重试</button></>:<>
-    <Icon name="coin" size={44}/><strong>正在进入像素世界…</strong>
-    <div className="stat-bar" aria-hidden="true"><div className="stat-fill year"/></div>
+    <div className="loading-party"><Icon name="hero" size={48}/><Icon name="coin" size={24}/></div>
+    <strong>WORLD 1-1</strong>
+    <div className="stat-bar" aria-hidden="true"><div className="stat-fill year"/></div><small>正在进入像素世界…</small>
    </>}
   </div>
+  <div className="ground-bar" aria-hidden="true"/>
  </main>
  const list=cloud?cloud.posts:posts,categories=getCategories(list)
  const coins=cloud?cloud.coins:localCoins
