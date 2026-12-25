@@ -87,3 +87,9 @@ footer svg:last-of-type{filter:drop-shadow(0 0 10px #ffd465)}@keyframes float-cl
 .admin-header{flex-wrap:wrap;border-bottom:2px dashed #c0a684;padding-bottom:18px;margin-bottom:22px}
 .admin-header h1{font-size:23px;margin-right:auto}
 @media(max-width:650px){.admin-header h1{width:100%}.admin-header button{padding:7px;font-size:13px}.admin-login-banner .cover{height:112px}}
+.day-clock{
+ margin-left:auto;font-size:clamp(18px,2.2vw,24px);letter-spacing:1px;
+ text-shadow:none;font-variant-numeric:tabular-nums;padding:4px 10px;
+ background:#ffedb8;color:#282039;border:2px solid #282039;
+ box-shadow:2px 2px #282039;border-radius:5px;
+}
