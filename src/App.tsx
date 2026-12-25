@@ -69,7 +69,7 @@ function App(){
  {page==='post'&&post&&<ArticleReader post={post} count={count} like={like} back={()=>go(previous)}/>}
  {(page==='about'||page==='projects')&&<ProjectsAndAbout posts={list} settings={settings} about={page==='about'}/>}
  {page==='admin'&&<AdminPanel backHome={()=>go('home')} settings={settings} saveLocalSettings={saveLocalSettings} data={cloud} refresh={refresh}/>}
- <GroundFooter/></div>
+ <GroundFooter brandName={settings.brandName}/></div>
 }
 createRoot(document.getElementById('root')!).render(<App/>)
 
