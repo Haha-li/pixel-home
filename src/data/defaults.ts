@@ -1,3 +1,4 @@
+import {isHttpUrl} from '../utils/storage'
 ﻿import type {SiteSettings,ProjectItem,ShortcutItem} from '../types'
 export const sites:ShortcutItem[]=[]
 export const defaultSettings:SiteSettings={
@@ -16,7 +17,7 @@ function validSetting(k:keyof typeof textLimits,value:unknown){
 function validProject(p:ProjectItem){
  if(!p||!validText(p.title,100)||typeof p.summary!=='string'||p.summary.length>600)return false
  if(!['cave','desk','sakura','starry'].includes(p.cover)||typeof p.url!=='string')return false
- return p.url===''||(p.url.length<=2048&&/^https?:\/\//i.test(p.url)&&URL.canParse(p.url))
+ return p.url===''||(p.url.length<=2048&&isHttpUrl(p.url))
 }
 function validSkills(v:unknown){return Array.isArray(v)&&v.length<=32&&v.every(s=>validText(s,40))}
 function validProjects(v:unknown){return Array.isArray(v)&&v.length<=100&&v.every(validProject)}

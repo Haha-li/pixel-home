@@ -19,7 +19,7 @@ const adminRoute=location.pathname==='/admin'||location.hash==='#/admin'
 import {defaultSettings,mergeSettings} from './data/defaults'
 function validCount(n:number){return Number.isSafeInteger(n)&&n>=0}
 function App(){
- const [now,tick]=useState(new Date()),[mode,change]=useStore<ThemeMode>('themeMode','auto',v=>Object.hasOwn(labels,v))
+ const [now,tick]=useState(new Date()),[mode,change]=useStore<ThemeMode>('themeMode','auto',v=>Object.prototype.hasOwnProperty.call(labels,v))
  const [page,setPage]=useState<PageView>(adminRoute?'admin':'home'),[previous,remember]=useState<PageView>('home'),[post,select]=useState<BlogPost|null>(null)
  const [query,filter]=useState(''),[category,setCategory]=useState('全部')
  const [localCoins,save]=useStore('coins',0 as number,validCount),[localLikes,vote]=useStore<Record<string,number>>('likes',{},v=>!!v&&typeof v==='object'&&!Array.isArray(v)&&Object.values(v).every(validCount))

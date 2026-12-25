@@ -1,6 +1,11 @@
 ﻿import {useState} from 'react'
 import type {ShortcutItem} from '../types'
-export function validLink(item:ShortcutItem){return typeof item?.name==='string'&&typeof item.url==='string'&&/^https?:\/\//i.test(item.url)&&URL.canParse(item.url)}
+export function isHttpUrl(url:string){
+ if(!/^https?:\/\//i.test(url))return false
+ try{new URL(url);return true}
+ catch(error){if(error instanceof TypeError)return false;throw error}
+}
+export function validLink(item:ShortcutItem){return typeof item?.name==='string'&&typeof item.url==='string'&&isHttpUrl(item.url)}
 export function useStore<T>(key:string,initial:T,valid:(value:T)=>boolean){
  const [value,set]=useState<T>(()=>{
   try{

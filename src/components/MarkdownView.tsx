@@ -1,10 +1,11 @@
+import {isHttpUrl as safeHttpUrl} from '../utils/storage'
 ﻿import type {ReactNode} from 'react'
 
 export function estimateMinutes(text:string){
  const count=text.match(/[\p{Script=Han}]|[a-zA-Z0-9]+/gu)?.length || 0
  return Math.max(1,Math.ceil(count/300))
 }
-export function safeHttpUrl(url:string){return /^https?:\/\//i.test(url)&&URL.canParse(url)}
+export {safeHttpUrl}
 export function extractSummary(text:string,max=90){
  const plain=text.replace(/```[\s\S]*?```/g,' ').replace(/!?\[([^\]]*)\]\([^)]*\)/g,'$1')
   .replace(/^(?:#{1,3}|>|[-*]|\d+\.)\s+|^---$/gm,'').replace(/[*`]/g,'').replace(/\s+/g,' ').trim()
