@@ -1,5 +1,5 @@
 import {isHttpUrl as safeHttpUrl} from '../utils/storage'
-﻿import type {ReactNode} from 'react'
+﻿import {useEffect,useState,useRef,type ReactNode} from 'react'
 
 export function estimateMinutes(text:string){
  const count=text.match(/[\p{Script=Han}]|[a-zA-Z0-9]+/gu)?.length || 0
@@ -30,6 +30,27 @@ function block(line:string,key:number){
  if(line.startsWith('> '))return <blockquote key={key}>{inline(line.slice(2))}</blockquote>
  return <p key={key}>{inline(line)}</p>
 }
+export function CodeBlock({code}:{code:string}){
+ const [status,setStatus]=useState('复制')
+ const timer=useRef<number>(undefined)
+ useEffect(()=>()=>clearTimeout(timer.current),[])
+ async function copy(){
+  clearTimeout(timer.current)
+  setStatus('复制中…')
+  try{
+   await navigator.clipboard.writeText(code)
+   setStatus('已复制 ✓')
+   timer.current=window.setTimeout(()=>setStatus('复制'),1800)
+  }catch(error){
+   console.error('复制失败',error)
+   setStatus('复制失败，请手动复制')
+  }
+ }
+ return <div className="code-wrap">
+  <button type="button" disabled={status==='复制中…'} onClick={copy} aria-live="polite">{status}</button>
+  <pre><code>{code}</code></pre>
+ </div>
+}
 function renderLines(lines:string[]){
  const nodes:ReactNode[]=[]
  let i=0
@@ -38,7 +59,7 @@ function renderLines(lines:string[]){
   if(!line.trim())continue
   if(line.startsWith('```')){
    const end=lines.indexOf('```',i)
-   nodes.push(<pre key={start}><code>{lines.slice(i,end<0?lines.length:end).join('\n')}</code></pre>)
+   nodes.push(<CodeBlock key={start} code={lines.slice(i,end<0?lines.length:end).join('\n')}/>)
    i=end<0?lines.length:end+1;continue
   }
   const list=/^(?:[-*]|\d+\.)\s+/.test(line)

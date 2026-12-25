@@ -98,3 +98,9 @@ it.each(COVER_IDS)('文章和友链支持封面 %s',cover=>{
  expect(validateSettingsInput({...defaultSettings,projects:[{title:COVER_LABELS[cover],summary:'',url:'',cover}]})).toBe(true)
  expect(renderToStaticMarkup(createElement(Cover,{id:cover}))).toContain('<path')
 })
+it('代码块提供复制按钮并转义 HTML',()=>{
+ const html=renderToStaticMarkup(createElement(MarkdownView,{content:'```html\n<script>alert(1)</script>\n```'}))
+ expect(html).toContain('复制</button>')
+ expect(html).toContain('&lt;script&gt;')
+ expect(html).not.toContain('<script>')
+})

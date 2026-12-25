@@ -7,6 +7,7 @@ import {SidebarWidgets} from './components/SidebarWidgets'
 import {PostGrid} from './components/PostGrid'
 import {GroundFooter} from './components/GroundFooter'
 import {ProjectsAndAbout} from './components/ProjectsAndAbout'
+import {Icon} from './components/PixelArt'
 import {ArticleReader} from './components/ArticleReader'
 import {filterPosts,posts,getCategories} from './data/posts'
 import {labels,getEffectivePeriod} from './utils/theme'
@@ -30,11 +31,20 @@ function App(){
   if(cloud&&!data)throw Error('云端连接中断')
   setCloud(data);setCategory('全部')
  }
- useEffect(()=>{void refresh().catch(e=>fail(String(e)))},[])
+ function load(){fail('');void refresh().catch(e=>fail(String(e)))}
+ useEffect(load,[])
  const [localSettings,saveLocalSettings]=useStore('settings',defaultSettings,v=>!!v&&typeof v==='object')
  const settings=mergeSettings(cloud?cloud.settings:localSettings)
  useEffect(()=>{if(cloud!==undefined)document.title=settings.pageTitle},[cloud,settings.pageTitle])
- if(cloud===undefined)return <p role="status">{error||'正在加载像素世界…'}</p>
+ const period=getEffectivePeriod(mode,now)
+ if(cloud===undefined)return <main className={'world loading-screen '+period}>
+  <div className="pixel-card" role={error?'alert':'status'}>
+   {error?<><p>加载失败：{error}</p><button className="switch" onClick={load}>重试</button></>:<>
+    <Icon name="coin" size={44}/><strong>正在进入像素世界…</strong>
+    <div className="stat-bar" aria-hidden="true"><div className="stat-fill year"/></div>
+   </>}
+  </div>
+ </main>
  const list=cloud?cloud.posts:posts,categories=getCategories(list)
  const coins=cloud?cloud.coins:localCoins
  const likes=cloud?Object.fromEntries(list.map(p=>[p.id,p.likes||0])):localLikes
@@ -50,9 +60,10 @@ function App(){
   if(!cloud)return vote({...likes,[post.id]:count+1})
   void likePost(post.id).then(r=>setCloud(old=>old&&{...old,posts:old.posts.map(p=>p.id===post.id?{...p,likes:Math.max(p.likes||0,r.likes)}:p)})).catch(e=>alert(String(e)))
  }
- const period=getEffectivePeriod(mode,now),day=period==='day',items=filterPosts(query,category,list),count=post?(likes[post.id]||0):0
+ const day=period==='day',items=filterPosts(query,category,list),count=post?(likes[post.id]||0):0
  function go(v:PageView){if(page==='admin')history.replaceState(null,'','/');setPage(v);window.scrollTo(0,0)}
- function open(p:BlogPost){remember(page);select(p);go('post')}
+ const index=post?list.findIndex(p=>p.id===post.id):-1
+ function open(p:BlogPost){if(page!=='post')remember(page);select(p);go('post')}
  const grid=<PostGrid items={items} likes={likes} open={open}/>
  function choose(v:string){setCategory(v);playPipe()}
  const categoryButtons=categories.map(c=><button key={c} aria-pressed={category===c} onClick={()=>choose(c)}>{c}</button>)
@@ -65,7 +76,7 @@ function App(){
       {categoryButtons}
     </div></div>}
  {(page==='home'||page==='blog')&&<main className={'wrap board '+(page==='blog'?'blog-view':day?'':'bento')}>{grid}{sidebar}</main>}
- {page==='post'&&post&&<ArticleReader post={post} count={count} like={like} back={()=>go(previous)}/>}
+ {page==='post'&&post&&<ArticleReader key={post.id} prev={list[index-1]} next={index>=0?list[index+1]:undefined} onOpen={open} post={post} count={count} like={like} back={()=>go(previous)}/>}
  {(page==='about'||page==='projects')&&<ProjectsAndAbout posts={list} settings={settings} about={page==='about'}/>}
  {page==='admin'&&<AdminPanel backHome={()=>go('home')} settings={settings} saveLocalSettings={saveLocalSettings} data={cloud} refresh={refresh}/>}
  <GroundFooter brandName={settings.brandName}/></div>
