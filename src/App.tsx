@@ -56,7 +56,7 @@ function App(){
  function open(p:BlogPost){remember(page);select(p);go('post')}
  const grid=<PostGrid items={items} likes={likes} open={open}/>
  function choose(v:string){setCategory(v);playPipe()}
- const sidebar=<SidebarWidgets settings={settings} categories={categories} openAll={()=>go('blog')} playing={playing} play={()=>play(toggleBgm())} category={category} choose={choose}/>
+ const sidebar=<SidebarWidgets posts={list} settings={settings} categories={categories} openAll={()=>go('blog')} playing={playing} play={()=>play(toggleBgm())} category={category} choose={choose}/>
  return <div className={'world '+period}><TopHud settings={settings} page={page} go={go} period={period} mode={mode} change={change} coins={coins} sound={sound} mute={()=>mute(toggleSound())}/>
  {page==='home'&&<HeroStage settings={settings} date={now} day={day} filter={filter} query={query} coins={coins} links={cloud?.shortcuts} hit={hit}/>}
  {page==='blog'&&<div className="wrap py-8"><Search query={query} filter={filter}/>
@@ -65,7 +65,7 @@ function App(){
     </div></div>}
  {(page==='home'||page==='blog')&&<main className={'wrap board '+(!day&&page==='home'?'bento':'')}>{grid}{sidebar}</main>}
  {page==='post'&&post&&<ArticleReader post={post} count={count} like={like} back={()=>go(previous)}/>}
- {(page==='about'||page==='projects')&&<ProjectsAndAbout settings={settings} about={page==='about'}/>}
+ {(page==='about'||page==='projects')&&<ProjectsAndAbout posts={list} settings={settings} about={page==='about'}/>}
  {page==='admin'&&<AdminPanel settings={settings} saveLocalSettings={saveLocalSettings} data={cloud} refresh={refresh}/>}
  <GroundFooter/></div>
 }

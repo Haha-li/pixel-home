@@ -10,3 +10,17 @@ export function slicePipeCategories(categories: string[]) {
   const hasMore = categories.length > 8
   return { pipes: hasMore ? categories.slice(0, 7) : categories, hasMore }
 }
+export function buildActivityGrid(list:Pick<BlogPost,'date'>[],today=new Date(),days=84){
+  const totals=new Map<string,number>()
+  for(const post of list){
+    const key=post.date.replaceAll('-','.')
+    totals.set(key,(totals.get(key)||0)+1)
+  }
+  // 本地日历按天递增，不用固定毫秒间隔跨过夏令时。
+  return Array.from({length:days},(_,i)=>{
+    const day=new Date(today.getFullYear(),today.getMonth(),today.getDate()-days+1+i)
+    const date=[day.getFullYear(),day.getMonth()+1,day.getDate()].map(n=>String(n).padStart(2,'0')).join('.')
+    const count=totals.get(date)||0
+    return {date,count,level:Math.min(4,count) as 0|1|2|3|4}
+  })
+}

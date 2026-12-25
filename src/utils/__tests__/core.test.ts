@@ -63,3 +63,12 @@ it('优先手写摘要，否则提取正文或回退到标题',()=>{
  expect(publicationSummary(' ','**内容**'.repeat(60),'标题')).toBe('内容'.repeat(45))
  expect(publicationSummary('','```\ncode\n```','标题')).toBe('标题')
 })
+import {buildActivityGrid} from '../../data/posts'
+it('最近84天按发文日期聚合，颜色最多四级',()=>{
+ const today=new Date(2026,0,1)
+ const grid=buildActivityGrid([{date:'2025.10.09'},{date:'2025-10-10'},...Array.from({length:5},()=>({date:'2026.01.01'}))],today)
+ expect(grid).toHaveLength(84)
+ expect(grid[0]).toEqual({date:'2025.10.10',count:1,level:1})
+ expect(grid[83]).toEqual({date:'2026.01.01',count:5,level:4})
+ expect(grid.reduce((n,c)=>n+c.count,0)).toBe(6)
+})

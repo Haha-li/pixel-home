@@ -1,6 +1,5 @@
 ﻿import type {SiteSettings,ProjectItem,ShortcutItem} from '../types'
 export const sites:ShortcutItem[]=[]
-export const activity=Array.from({length:84},()=>0)
 export const defaultSettings:SiteSettings={
  pageTitle:'WORLD 1-1 · 像素主页与博客',brandName:'WORLD 1-1',navLabels:{home:'首页',blog:'文章',projects:'项目',about:'关于'},
  playerTag:'PLAYER 01',heroTitle:'像素漫游日记',nightSubtitle:'欢迎回到像素世界',statsTitle:'PLAYER STATS · 角色档案',
