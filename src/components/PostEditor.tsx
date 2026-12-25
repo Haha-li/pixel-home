@@ -1,3 +1,4 @@
+import {COVER_IDS,COVER_LABELS} from '../types'
 ﻿import {useRef,useState} from 'react'
 import type {BlogPost,CoverId} from '../types'
 import type {Draft} from '../utils/api'
@@ -5,7 +6,6 @@ import {getCategories} from '../data/posts'
 import {Cover} from './PixelArt'
 import {MarkdownView,estimateMinutes,extractSummary} from './MarkdownView'
 
-const covers={cave:'水晶洞',sakura:'樱花林',desk:'书桌',starry:'星空'}
 const tools=[['H2','## ',''],['H3','### ',''],['加粗','**','**'],['斜体','*','*'],['行内代码','`','`'],['代码块','```\n','\n```'],['引用','> ',''],['列表','- ',''],['链接','[','](https://example.com)'],['图片','![','](https://example.com/image.png)'],['分割线','---','']]
 import type {Feedback} from './AdminPanel'
 export function publicationSummary(summary:string,text:string,title:string){return summary.trim()||extractSummary(text)||title.trim()}
@@ -62,7 +62,7 @@ function Writer({post,categories,changed,submit,busy,notify}:WriterProps){
    <input className="headline" aria-label="文章标题" placeholder="写下一个好标题…" value={title} maxLength={160} onChange={e=>setTitle(e.target.value)}/>
    <div className="grid gap-4 md:grid-cols-[1fr_2fr]"><div><label>文章分类<input placeholder="输入或选择分类" value={category} maxLength={32} onChange={e=>setCategory(e.target.value)}/></label>
     <div className="flex flex-wrap gap-2 mt-2">{categories.map(c=><button type="button" key={c} aria-pressed={category===c} onClick={()=>{setCategory(c);changed()}}>{c}</button>)}</div></div>
-    <fieldset><legend>选择封面</legend><div className="grid grid-cols-2 sm:grid-cols-4 gap-3">{(Object.keys(covers) as CoverId[]).map(id=><button type="button" className="thumb" key={id} aria-pressed={id===cover} onClick={()=>{setCover(id);changed()}}><Cover id={id}/>{covers[id]}</button>)}</div></fieldset>
+    <fieldset><legend>选择封面</legend><div className="grid grid-cols-2 sm:grid-cols-4 gap-3">{COVER_IDS.map(id=><button type="button" className="thumb" key={id} aria-pressed={id===cover} onClick={()=>{setCover(id);changed()}}><Cover id={id}/>{COVER_LABELS[id]}</button>)}</div></fieldset>
    </div>
    <div><div className="flex justify-between items-center"><label htmlFor="summary">文章摘要（选填） · {summary.length}/600</label><button type="button" onClick={()=>{
      const result=extractSummary(text)

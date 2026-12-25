@@ -1,3 +1,4 @@
+import {COVER_IDS,COVER_LABELS} from '../types'
 ﻿import {useEffect,useState} from 'react'
 import {defaultSettings,textLimits,validateSettingsInput} from '../data/defaults'
 import type {CoverId,SiteSettings} from '../types'
@@ -103,7 +104,7 @@ function SettingsForm({settings,submit,busy,notify}:Feedback & {settings:SiteSet
  <label>名称<input required maxLength={100} value={p.title} onChange={e=>project(i,{title:e.target.value})}/></label>
  <label>简介<input maxLength={600} value={p.summary} onChange={e=>project(i,{summary:e.target.value})}/></label>
  <label>外链（选填）<input type="url" maxLength={2048} value={p.url} onChange={e=>project(i,{url:e.target.value})}/></label>
- <label>封面　<select value={p.cover} onChange={e=>project(i,{cover:e.target.value as CoverId})}><option value="cave">水晶洞</option><option value="sakura">樱花林</option><option value="desk">书桌</option><option value="starry">星空</option></select></label>
+ <label>封面　<select value={p.cover} onChange={e=>project(i,{cover:e.target.value as CoverId})}>{COVER_IDS.map(id=><option key={id} value={id}>{COVER_LABELS[id]}</option>)}</select></label>
  <button type="button" onClick={()=>change({...draft,projects:draft.projects.filter((_,j)=>i!==j)})}>移除友链</button></fieldset>)}
  <div className="col-span-full flex gap-3 flex-wrap"><button type="button" disabled={draft.projects.length>=100} onClick={()=>change({...draft,projects:[...draft.projects,{title:'',summary:'',cover:'cave',url:''}]})}>＋ 添加友链</button>
  <button type="button" onClick={()=>{if(confirm('将表单恢复为默认值？保存后生效。')){change(defaultSettings);setSkills(defaultSettings.skills.join('，'));notify('已恢复默认值，保存后生效')}}}>恢复默认</button>

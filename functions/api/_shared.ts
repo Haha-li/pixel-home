@@ -1,3 +1,4 @@
+import {COVER_IDS} from '../../src/types'
 ﻿import type {BlogPost,ShortcutItem} from '../../src/types'
 interface Statement {
  bind(...args:unknown[]):Statement
@@ -20,7 +21,7 @@ export async function requireAdmin(request:Request,env:Env){
 function text(v:unknown,max:number){return typeof v==='string'&&v.trim().length>0&&v.length<=max}
 export function validatePostInput(p:Partial<BlogPost>){
  if(!p||!text(p.title,160)||!text(p.category,32)||p.category?.trim()==='全部')return false
- if(!text(p.summary,600)||!['cave','desk','sakura','starry'].includes(String(p.cover))||typeof p.cover!=='string')return false
+ if(!text(p.summary,600)||!p.cover||!COVER_IDS.includes(p.cover))return false
  if(!Number.isInteger(p.minutes)||Number(p.minutes)<1||Number(p.minutes)>999)return false
  if(!Array.isArray(p.body)||!p.body.length||!p.body.every(s=>text(s,50000)))return false
  return typeof p.code==='string'&&typeof p.tip==='string'

@@ -91,3 +91,10 @@ it('倒计时配置校验及旧数据兼容',()=>{
  expect(validateSettingsInput({...defaultSettings,countdownDate:'2026-02-29'})).toBe(false)
  expect(mergeSettings({playerTitle:'旧标题'}).countdownDate).toBe('')
 })
+import {COVER_IDS,COVER_LABELS} from '../../types'
+import {Cover} from '../../components/PixelArt'
+it.each(COVER_IDS)('文章和友链支持封面 %s',cover=>{
+ expect(validatePostInput({...fixtures[0],cover})).toBe(true)
+ expect(validateSettingsInput({...defaultSettings,projects:[{title:COVER_LABELS[cover],summary:'',url:'',cover}]})).toBe(true)
+ expect(renderToStaticMarkup(createElement(Cover,{id:cover}))).toContain('<path')
+})

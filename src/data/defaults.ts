@@ -1,3 +1,4 @@
+import {COVER_IDS} from '../types'
 import {getCountdownDays} from '../utils/theme'
 import {isHttpUrl} from '../utils/storage'
 ﻿import type {SiteSettings,ProjectItem,ShortcutItem} from '../types'
@@ -19,7 +20,7 @@ function validSetting(k:keyof typeof textLimits,value:unknown){
 }
 function validProject(p:ProjectItem){
  if(!p||!validText(p.title,100)||typeof p.summary!=='string'||p.summary.length>600)return false
- if(!['cave','desk','sakura','starry'].includes(p.cover)||typeof p.url!=='string')return false
+ if(!COVER_IDS.includes(p.cover)||typeof p.url!=='string')return false
  return p.url===''||(p.url.length<=2048&&isHttpUrl(p.url))
 }
 function validSkills(v:unknown){return Array.isArray(v)&&v.length<=32&&v.every(s=>validText(s,40))}

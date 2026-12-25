@@ -3,7 +3,12 @@ export type ThemeMode='auto'|ThemePeriod
 export type PageView='home'|'blog'|'projects'|'about'|'post'|'admin'
 export type SearchEngine='local'|'google'|'bing'|'github'
 export type ShortcutItem={id?:number,name:string,url:string}
-export type CoverId='cave'|'desk'|'sakura'|'starry'
+export const COVER_IDS=['cave','sakura','desk','starry','sunset','forest','city','castle'] as const
+export type CoverId=(typeof COVER_IDS)[number]
+export const COVER_LABELS:Record<CoverId,string>={
+ cave:'水晶洞',sakura:'樱花林',desk:'书桌',starry:'星空',
+ sunset:'海边落日',forest:'像素森林',city:'霓虹夜市',castle:'云端城堡'
+}
 export type BlogPost={id:string,cover:CoverId,likes?:number,title:string,category:string,date:string,minutes:number,summary:string,body:string[],code:string,tip:string}
 export type NavLabels={home:string;blog:string;projects:string;about:string}
 export type ProjectItem={title:string;summary:string;cover:CoverId;url:string}
