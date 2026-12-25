@@ -80,7 +80,7 @@ function SettingsForm({settings,submit}:{settings:SiteSettings,submit:(s:SiteSet
  <label>技能标签（逗号分隔）<input value={skills} onChange={e=>setSkills(e.target.value)}/></label>
  {(['hp','xp'] as const).map(k=><label key={k}>{k.toUpperCase()}（0–100）<input type="number" required min={0} max={100} value={Number.isNaN(draft[k])?'':draft[k]} onChange={e=>change({...draft,[k]:e.target.valueAsNumber})}/></label>)}
  {field('pipesTitle','分类传送标题')}{field('playerTitle','播放器标题')}{field('trackName','曲目显示名称')}
- <h2>关于页</h2>{field('aboutTitle','关于页标题')}<label className="grid col-span-full">关于页正文<textarea rows={5} required maxLength={textLimits.aboutBody} value={draft.aboutBody} onChange={e=>change({...draft,aboutBody:e.target.value})}/></label>
+ <h2>关于页</h2>{field('aboutTitle','关于页标题')}<label className="grid col-span-full">关于页正文<textarea rows={5} maxLength={textLimits.aboutBody} value={draft.aboutBody} onChange={e=>change({...draft,aboutBody:e.target.value})}/></label>
  <h2>项目列表</h2>
  {draft.projects.map((p,i)=><fieldset key={i} className="grid gap-2 border-2 p-4 min-w-0"><legend>项目 {i+1}</legend>
  <label>名称<input required maxLength={100} value={p.title} onChange={e=>project(i,{title:e.target.value})}/></label>

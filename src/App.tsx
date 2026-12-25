@@ -20,9 +20,9 @@ import {defaultSettings,mergeSettings} from './data/defaults'
 function validCount(n:number){return Number.isSafeInteger(n)&&n>=0}
 function App(){
  const [now,tick]=useState(new Date()),[mode,change]=useStore<ThemeMode>('themeMode','auto',v=>Object.hasOwn(labels,v))
- const [page,setPage]=useState<PageView>(adminRoute?'admin':'home'),[previous,remember]=useState<PageView>('home'),[post,select]=useState(posts[0])
+ const [page,setPage]=useState<PageView>(adminRoute?'admin':'home'),[previous,remember]=useState<PageView>('home'),[post,select]=useState<BlogPost|null>(null)
  const [query,filter]=useState(''),[category,setCategory]=useState('全部')
- const [localCoins,save]=useStore('coins',42 as number,validCount),[localLikes,vote]=useStore<Record<string,number>>('likes',{},v=>!!v&&typeof v==='object'&&!Array.isArray(v)&&Object.values(v).every(validCount))
+ const [localCoins,save]=useStore('coins',0 as number,validCount),[localLikes,vote]=useStore<Record<string,number>>('likes',{},v=>!!v&&typeof v==='object'&&!Array.isArray(v)&&Object.values(v).every(validCount))
  const [sound,mute]=useState(false),[playing,play]=useState(false)
  useEffect(()=>{const sync=()=>tick(new Date());const id=setInterval(sync,1000);document.addEventListener('visibilitychange',sync);return ()=>{clearInterval(id);document.removeEventListener('visibilitychange',sync)}},[])
  const [cloud,setCloud]=useState<Bootstrap|null>(),[error,fail]=useState('')
@@ -46,11 +46,12 @@ function App(){
   void incrementCoins().then(r=>setCloud(old=>old&&{...old,coins:Math.max(old.coins,r.coins)})).catch(e=>alert(String(e)))
  }
  function like(){
+  if(!post)return
   playPowerUp()
   if(!cloud)return vote({...likes,[post.id]:count+1})
   void likePost(post.id).then(r=>setCloud(old=>old&&{...old,posts:old.posts.map(p=>p.id===post.id?{...p,likes:Math.max(p.likes||0,r.likes)}:p)})).catch(e=>alert(String(e)))
  }
- const period=getEffectivePeriod(mode,now),day=period==='day',items=filterPosts(query,category,list),count=likes[post.id]||0
+ const period=getEffectivePeriod(mode,now),day=period==='day',items=filterPosts(query,category,list),count=post?(likes[post.id]||0):0
  function go(v:PageView){if(page==='admin')history.replaceState(null,'','/');setPage(v);window.scrollTo(0,0)}
  function open(p:BlogPost){remember(page);select(p);go('post')}
  const grid=<PostGrid items={items} likes={likes} open={open}/>
@@ -63,7 +64,7 @@ function App(){
       {categories.map(c=><button key={c} aria-pressed={category===c} onClick={()=>choose(c)}>{c}</button>)}
     </div></div>}
  {(page==='home'||page==='blog')&&<main className={'wrap board '+(!day&&page==='home'?'bento':'')}>{grid}{sidebar}</main>}
- {page==='post'&&<ArticleReader post={post} count={count} like={like} back={()=>go(previous)}/>}
+ {page==='post'&&post&&<ArticleReader post={post} count={count} like={like} back={()=>go(previous)}/>}
  {(page==='about'||page==='projects')&&<ProjectsAndAbout settings={settings} about={page==='about'}/>}
  {page==='admin'&&<AdminPanel settings={settings} saveLocalSettings={saveLocalSettings} data={cloud} refresh={refresh}/>}
  <GroundFooter/></div>
