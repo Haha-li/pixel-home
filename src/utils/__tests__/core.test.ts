@@ -57,3 +57,9 @@ it('拒绝脚本 URL 和 HTML 注入',()=>{
  expect(html).toContain('<h2>标题</h2>')
  expect(html).toContain('<ol><li><strong>正文</strong></li></ol>')
 })
+import {publicationSummary} from '../../components/PostEditor'
+it('优先手写摘要，否则提取正文或回退到标题',()=>{
+ expect(publicationSummary(' 手写 ','正文','标题')).toBe('手写')
+ expect(publicationSummary(' ','**内容**'.repeat(60),'标题')).toBe('内容'.repeat(45))
+ expect(publicationSummary('','```\ncode\n```','标题')).toBe('标题')
+})
