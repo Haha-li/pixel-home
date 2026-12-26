@@ -485,3 +485,11 @@ it.each([[2024,2,29,'2024-01-29'],[2026,2,28,'2026-01-26'],[2026,1,31,'2025-12-2
  }
 })
 it('本地日期补齐月份和日期',()=>expect(formatLocalDate(new Date(2026,0,2))).toBe('2026-01-02'))
+
+import {distributeMasonry} from '../../data/posts'
+it('瀑布流单列保留发布日期顺序',()=>expect(distributeMasonry(fixtures,1)).toEqual([fixtures]))
+it('瀑布流优先左列并向较短列补位',()=>{
+ const long={...fixtures[0],summary:'文'.repeat(160)}
+ expect(distributeMasonry([long,fixtures[1],fixtures[2]],2)).toEqual([[long],[fixtures[1],fixtures[2]]])
+})
+it('瀑布流兼容空列表',()=>expect(distributeMasonry([],2)).toEqual([[],[]]))

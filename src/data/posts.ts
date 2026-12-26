@@ -7,6 +7,17 @@ export function sortPostsByDate<T extends Pick<BlogPost,'date'>>(list:T[]):T[]{
   return kb>ka?1:kb<ka?-1:0
  })
 }
+export function distributeMasonry<T extends Pick<BlogPost,'title'|'summary'>>(items:T[],cols:number):T[][]{
+ if(cols<=1)return [items]
+ const columns=Array.from({length:cols},():T[]=>[]),heights=columns.map(()=>0)
+ for(const item of items){
+  const index=heights.indexOf(Math.min(...heights))
+  columns[index].push(item)
+  // 按标题和摘要估算行高，避免渲染后移动卡片。
+  heights[index]+=180+Math.ceil(item.title.length/14)*26+Math.ceil(item.summary.length/20)*22
+ }
+ return columns
+}
 export function filterPosts(q:string,category:string,list=posts){return list.filter(p=>(category==='全部'||category===p.category)&&[p.title,p.summary,p.category,...p.body].join(' ').toLowerCase().includes(q.trim().toLowerCase()))}
 
 export function getCategories(list = posts): string[] {
