@@ -34,3 +34,18 @@ export const likePost=(id:string):Promise<{likes:number}>=>send('posts/'+encodeU
 export const incrementCoins=():Promise<{coins:number}>=>send('coins')
 
 export const updateSettings=(token:string,data:SiteSettings)=>send('settings',token,{method:'PUT',data})
+
+// 刷新保留最新内容和顺序，单调递增的计数不受响应顺序影响。
+export function mergeBootstrap(prev:Bootstrap|null|undefined,incoming:Bootstrap):Bootstrap{
+ if(!prev)return incoming
+ const likes=new Map(prev.posts.map(p=>[p.id,p.likes||0]))
+ return {...incoming,coins:Math.max(prev.coins,incoming.coins),posts:incoming.posts.map(p=>({
+  ...p,likes:Math.max(p.likes||0,likes.get(p.id)||0)
+ }))}
+}
+export function applyPostLikes(data:Bootstrap,id:string,likes:number):Bootstrap{
+ return {...data,posts:data.posts.map(p=>p.id===id?{...p,likes:Math.max(p.likes||0,likes)}:p)}
+}
+export function applyCoins(data:Bootstrap,coins:number):Bootstrap{
+ return {...data,coins:Math.max(data.coins,coins)}
+}

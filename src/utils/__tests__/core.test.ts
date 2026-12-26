@@ -104,3 +104,15 @@ it('代码块提供复制按钮并转义 HTML',()=>{
  expect(html).toContain('&lt;script&gt;')
  expect(html).not.toContain('<script>')
 })
+import {mergeBootstrap,applyCoins,applyPostLikes} from '../api'
+it('后台旧快照不会覆盖点赞和金币，仍接收新文章和配置',()=>{
+ const initial={posts:[{...fixtures[0],likes:0}],coins:0,shortcuts:[]}
+ const updated=applyCoins(applyPostLikes(initial,fixtures[0].id,1),1)
+ const fresh=mergeBootstrap(updated,{...initial,posts:[fixtures[1],...initial.posts],settings:{brandName:'新站名'}})
+ expect(fresh.posts.map(p=>p.likes)).toEqual([0,1])
+ expect(fresh.coins).toBe(1)
+ expect(fresh.settings?.brandName).toBe('新站名')
+ expect(initial.posts[0].likes).toBe(0)
+ expect(applyPostLikes(updated,fixtures[0].id,0).posts[0].likes).toBe(1)
+ expect(applyCoins(updated,0).coins).toBe(1)
+})

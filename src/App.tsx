@@ -15,7 +15,7 @@ import {useStore,validLink} from './utils/storage'
 import {playCoin,playPipe,playPowerUp} from './utils/sound'
 import type {PageView,ThemeMode,BlogPost} from './types'
 import {AdminPanel} from './components/AdminPanel'
-import {fetchBootstrap,incrementCoins,likePost,type Bootstrap} from './utils/api'
+import {mergeBootstrap,applyPostLikes,applyCoins,fetchBootstrap,incrementCoins,likePost,type Bootstrap} from './utils/api'
 const adminRoute=location.pathname==='/admin'||location.hash==='#/admin'
 import {defaultSettings,mergeSettings} from './data/defaults'
 function validCount(n:number){return Number.isSafeInteger(n)&&n>=0}
@@ -47,14 +47,16 @@ function App(){
  const [localCoins,save]=useStore('coins',0 as number,validCount),[localLikes,vote]=useStore<Record<string,number>>('likes',{},v=>!!v&&typeof v==='object'&&!Array.isArray(v)&&Object.values(v).every(validCount))
  useEffect(()=>{const sync=()=>tick(new Date());const id=setInterval(sync,1000);document.addEventListener('visibilitychange',sync);return ()=>{clearInterval(id);document.removeEventListener('visibilitychange',sync)}},[])
  const [cloud,setCloud]=useState<Bootstrap|null|undefined>(readBootstrapCache),[error,fail]=useState('')
- async function refresh(){
+ // 未确认的点击只用于显示，避免断网或刷新后将失败的增量永久写进缓存。
+ const [pending,setPending]=useState<Record<string,{target:number,requests:number}>>({})
+ useEffect(()=>{if(cloud)writeBootstrapCache(cloud)},[cloud])
+ async function refresh(preserveCounts=false){
   const data=await fetchBootstrap()
   if(cloud&&!data)throw Error('云端连接中断')
-  if(data)writeBootstrapCache(data)
-  setCloud(data)
+  setCloud(old=>preserveCounts&&data?mergeBootstrap(old,data):data)
   setCategory(current=>data&&getCategories(data.posts).includes(current)?current:'全部')
  }
- function load(){fail('');void refresh().catch(e=>fail(String(e)))}
+ function load(){fail('');void refresh(true).catch(e=>fail(String(e)))}
  useEffect(load,[])
  const [localSettings,saveLocalSettings]=useStore('settings',defaultSettings,v=>!!v&&typeof v==='object')
  const settings=mergeSettings(cloud?cloud.settings:localSettings)
@@ -72,19 +74,43 @@ function App(){
   <div className="ground-bar" aria-hidden="true"/>
  </main>
  const list=cloud?cloud.posts:posts,categories=getCategories(list)
- const coins=cloud?cloud.coins:localCoins
- const likes=cloud?Object.fromEntries(list.map(p=>[p.id,p.likes||0])):localLikes
- // 并发点击的响应可能乱序，计数只取更高值。
+ const coins=cloud?Math.max(cloud.coins,pending.coins?.target||0):localCoins
+ const likes=cloud?Object.fromEntries(list.map(p=>[p.id,Math.max(p.likes||0,pending['post:'+p.id]?.target||0)])):localLikes
+ // 各文章和金币独立结算。响应可能乱序，最后一次结算后只显示已确认值。
+ async function increment(key:string,current:number,request:()=>Promise<(data:Bootstrap)=>Bootstrap>){
+  setPending(old=>({...old,[key]:{
+   target:Math.max(old[key]?.target||0,current)+1,requests:(old[key]?.requests||0)+1
+  }}))
+  let failed=false
+  try{
+   const apply=await request()
+   setCloud(old=>old&&apply(old))
+  }catch(error){failed=true;alert('计数更新失败：'+String(error))}
+  finally{
+   setPending(old=>{
+    const {[key]:entry,...rest}=old
+    if(entry.requests===1)return rest
+    return {...rest,[key]:{requests:entry.requests-1,target:entry.target-Number(failed)}}
+   })
+  }
+ }
  function hit(){
   playCoin()
   if(!cloud)return save(coins+1)
-  void incrementCoins().then(r=>setCloud(old=>old&&{...old,coins:Math.max(old.coins,r.coins)})).catch(e=>alert(String(e)))
+  void increment('coins',coins,async()=>{
+   const result=await incrementCoins()
+   return data=>applyCoins(data,result.coins)
+  })
  }
  function like(){
   if(!post)return
+  const id=post.id
   playPowerUp()
-  if(!cloud)return vote({...likes,[post.id]:count+1})
-  void likePost(post.id).then(r=>setCloud(old=>old&&{...old,posts:old.posts.map(p=>p.id===post.id?{...p,likes:Math.max(p.likes||0,r.likes)}:p)})).catch(e=>alert(String(e)))
+  if(!cloud)return vote({...likes,[id]:count+1})
+  void increment('post:'+id,count,async()=>{
+   const result=await likePost(id)
+   return data=>applyPostLikes(data,id,result.likes)
+  })
  }
  const day=period==='day',items=filterPosts(query,category,list),count=post?(likes[post.id]||0):0
  function go(v:PageView){if(page==='admin')history.replaceState(null,'','/');setPage(v);window.scrollTo(0,0)}
