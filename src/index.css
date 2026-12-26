@@ -319,3 +319,16 @@ body{font:15px/1.55 system-ui,sans-serif;color:#252035}button,a,select{cursor:po
 .weather-badge{position:absolute;z-index:2;right:3%;top:8px;display:flex;align-items:center;gap:8px;color:#fff;font-size:12px;background:#191d3dc9;border:2px solid #25243d;border-radius:7px;padding:0 9px}
 .weather-badge button{padding:6px 0;font-weight:700}.weather-badge a{text-decoration:underline}
 @media(max-width:650px){.weather-badge{max-width:94%}.celestial{right:4%;top:48%}.castle-layer{right:2%;height:25%}.stage .stage-inner{padding-top:58px}}
+.world{position:relative;isolation:isolate}
+.bg-bricks{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.world>.page-enter,.world>footer{position:relative;z-index:1}
+.brick-cluster{position:absolute;display:flex;justify-content:center;opacity:.65;filter:drop-shadow(2px 3px 0 #24193638)}
+.day .brick-cluster{opacity:.82}
+.brick-cluster>svg{width:clamp(16px,calc(14vw - 174px),32px);height:auto}
+.brick-cluster span{position:absolute;bottom:calc(100% + 6px)}
+@media(max-width:1360px){.bg-bricks{display:none}}
+@media(prefers-reduced-motion:no-preference){
+ .brick-cluster{animation:brick-float 4s ease-in-out infinite alternate}
+ .brick-cluster span{animation:brick-float 1.25s ease-in-out infinite alternate}
+}
+@keyframes brick-float{to{transform:translateY(-6px)}}

@@ -1,3 +1,4 @@
+import {useState} from 'react'
 import type {WeatherKind} from '../types'
 ﻿import type {BlogPost} from '../types'
 export const SHORTCUT_ICONS=['qblock','cap','star','fire','coin','brick','pipe','shell'] as const
@@ -90,3 +91,19 @@ export function Cover({id}:{id:BlogPost['cover']}){return <svg className="cover"
 {id==='starry'&&<><circle cx="115" cy="16" r="9" fill="#fff3c1"/>{[0,32,68,104].map((x,i)=><g key={x} transform={`translate(${x-15} ${i%2?2:12})`}><path fill="#57549a" d="M0 60L40 10l46 50z"/><path fill="#c5e6ff" d="M24 30l16-20 19 21-15-7-3 6-7-6z"/><path fill="#34345e" d="M40 10l46 50H62z"/></g>)}</>}
 {id==='desk'&&<><path fill="#d18062" d="M0 45h160v15H0zM5 9h41v3H5z"/><path fill="#ffc384" d="M13 0h5v9h-5zm8 3h6v6h-6zm87 32h11v10h-11zM51 5h50v35H51zM71 40h10v5H71zM52 49h50v4H52z"/><path fill="#19394c" d="M55 8h42v27H55z"/><path stroke="#51e1c8" d="M60 14h18m-14 4h26m-26 4h16m-20 4h11"/><path fill="#71ac89" d="M130 39V24h5v7h4V18h6v21z"/><path fill="#fa9b77" d="M129 37h18v9h-18z"/></>}
 </svg>}
+
+const platforms=[['brick','qblock','brick'],['qblock'],['brick','qblock'],['qblock','brick']] as const
+export function FloatingBricks(){
+ // 每次进入随机错开平台，时钟刷新时维持位置。
+ const [positions]=useState(()=>platforms.map((_,i)=>({
+  top:(i<2?48:73)+Math.random()*10+'%',
+  [i%2?'right':'left']:(1.5+Math.random()*2)+'%',
+  animationDelay:-Math.random()*4+'s'
+ })))
+ return <div className="bg-bricks" aria-hidden="true">
+  {platforms.map((row,i)=><div className="brick-cluster" key={i} style={positions[i]}>
+   {row.map((name,j)=><Icon key={j} name={name}/>)}
+   {i<2&&<span><Icon name="coin" size={22}/></span>}
+  </div>)}
+ </div>
+}

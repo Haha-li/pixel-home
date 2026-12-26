@@ -9,7 +9,7 @@ import {PostGrid} from './components/PostGrid'
 import {GroundFooter} from './components/GroundFooter'
 import {ProjectsAndAbout} from './components/ProjectsAndAbout'
 import {initBumpFx} from './utils/bumpFx'
-import {Icon,Landscape} from './components/PixelArt'
+import {FloatingBricks,Icon,Landscape} from './components/PixelArt'
 import {ArticleReader} from './components/ArticleReader'
 import {filterPosts,posts,getCategories} from './data/posts'
 import {labels,getEffectivePeriod} from './utils/theme'
@@ -133,7 +133,9 @@ function App(){
  function choose(v:string){setCategory(v);playPipe()}
  const categoryButtons=categories.map(c=><button key={c} aria-pressed={category===c} onClick={()=>choose(c)}>{c}</button>)
  const sidebar=<SidebarWidgets posts={list} settings={settings} categories={categories} openAll={()=>go('blog')} now={now} category={category} choose={choose}/>
- return <div className={'world '+period}><TopHud settings={settings} page={page} go={go} period={period} mode={mode} change={change} coins={coins}/>
+ return <div className={'world '+period}>
+ {page!=='admin'&&<FloatingBricks/>}
+ <TopHud settings={settings} page={page} go={go} period={period} mode={mode} change={change} coins={coins}/>
  <div key={page==='post'?'post-'+post?.id:page} className="page-enter">
  {page==='home'&&<HeroStage weather={weather} matchCount={items.length} settings={settings} date={now} day={day} filter={filter} query={query} coins={coins} links={cloud?.shortcuts} hit={hit}/>}
  {page==='home'&&<div className="wrap cat-pills mobile-cats flex gap-2 overflow-x-auto pb-1">{categoryButtons}</div>}
