@@ -1,3 +1,4 @@
+import {weatherLabels,type WeatherInfo,type WeatherMode} from '../types'
 ﻿import {useEffect,useRef,useState} from 'react'
 import {Icon,Landscape,shortcutIcon} from './PixelArt'
 import type {SearchEngine,ShortcutItem,SiteSettings} from '../types'
@@ -55,5 +56,18 @@ function Shortcuts({links}:{links?:ShortcutItem[]}){
  if(!links?.length)return null
  return <div className="links">{links.map((v,i)=><a key={v.id||i} href={v.url} target="_blank" rel="noreferrer"><b><Icon name={shortcutIcon(i)} size={28}/></b>{v.name}</a>)}</div>
 }
-export function HeroStage(p:{matchCount:number,settings:SiteSettings,links?:ShortcutItem[],day:boolean,date:Date,query:string,filter:(s:string)=>void,hit:()=>void,coins:number}){return <section className="stage"><Landscape/><div className="wrap stage-inner"><div className="intro">{p.day?<div className="flex flex-wrap gap-4 items-center"><Icon name="hero" size={64}/><div><small>{p.settings.playerTag}　/　{getGreeting(p.date)}</small><h1>{p.settings.heroTitle}</h1></div><time className="day-clock">{p.date.toTimeString().slice(0,8)}</time></div>:<><time>{p.date.toTimeString().slice(0,8)}</time><p>{getGreeting(p.date)}，{p.settings.nightSubtitle}</p></>}<Search matchCount={p.matchCount} query={p.query} filter={p.filter}/></div><div className="platform"><i className="pixel-brick"/><Block hit={p.hit} count={p.coins}/><i className="pixel-brick"/></div><Shortcuts links={p.links}/></div></section>}
+const modes:WeatherMode[]=['auto','clear','cloudy','rain','snow','storm']
+const symbols={clear:'☀',cloudy:'☁',rain:'☂',snow:'❄',storm:'ϟ'}
+export function HeroStage(p:{weather:WeatherInfo|null,matchCount:number,settings:SiteSettings,links?:ShortcutItem[],day:boolean,date:Date,query:string,filter:(s:string)=>void,hit:()=>void,coins:number}){
+ const [mode,change]=useState<WeatherMode>('auto')
+ const kind=mode==='auto'?(p.weather?.kind||'clear'):mode
+ const current=p.weather
+ const description=current?[current.city,current.label,current.temp+'°C'].filter(Boolean).join(' · '):'自动天气'
+ return <section className="stage"><Landscape weather={kind}/>
+ <div className="weather-badge">
+  <button title="点击切换天气预览 · 数据来自 Open-Meteo" onClick={()=>change(modes[(modes.indexOf(mode)+1)%modes.length])}>
+   {kind==='clear'&&p.date.getHours()>=20?'☾':symbols[kind]} {mode==='auto'?description:'预览 · '+weatherLabels[kind]} ↻
+  </button>
+  {current&&<a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>}
+ </div><div className="wrap stage-inner"><div className="intro">{p.day?<div className="flex flex-wrap gap-4 items-center"><Icon name="hero" size={64}/><div><small>{p.settings.playerTag}　/　{getGreeting(p.date)}</small><h1>{p.settings.heroTitle}</h1></div><time className="day-clock">{p.date.toTimeString().slice(0,8)}</time></div>:<><time>{p.date.toTimeString().slice(0,8)}</time><p>{getGreeting(p.date)}，{p.settings.nightSubtitle}</p></>}<Search matchCount={p.matchCount} query={p.query} filter={p.filter}/></div><div className="platform"><i className="pixel-brick"/><Block hit={p.hit} count={p.coins}/><i className="pixel-brick"/></div><Shortcuts links={p.links}/></div></section>}
 

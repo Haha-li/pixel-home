@@ -300,3 +300,22 @@ body{font:15px/1.55 system-ui,sans-serif;color:#252035}button,a,select{cursor:po
 .world.night:not(.loading-screen){
  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='40' shape-rendering='crispEdges'%3E%3Cpath fill='%23a6caff' fill-opacity='.08' d='M0 0h48v2H0zM0 2h2v18H0zM0 20h48v2H0zM24 22h2v18h-2z'/%3E%3C/svg%3E");
 }
+.weather-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.weather-layer.cloudy{background:linear-gradient(#566e8a9c,#cbd5de66);--cloud:#cbd4e1}
+.weather-layer.rain{background:linear-gradient(#263953cf,#657b91a6);--cloud:#8596ab}
+.weather-layer.snow{background:linear-gradient(#7099baab,#eaf9ffc9);--cloud:#edf7ff;--hill2:#aed4df}
+.weather-layer.storm{background:linear-gradient(#16233bf5,#354968cc);--cloud:#546783}
+.weather-layer:not(.clear) :is(.stars,.meteor),.night .sun{display:none}
+.celestial,.castle-layer,.bolt{position:absolute}
+.celestial{width:clamp(52px,7vw,104px);height:clamp(52px,7vw,104px);top:13%;right:18%;filter:drop-shadow(0 0 12px #ffec9f70)}
+.castle-layer{height:min(34%,145px);width:auto;right:9%;bottom:19%}
+.bolt{top:18%;left:14%;width:36px;opacity:0;animation:distant-bolt 9s ease-in-out infinite}
+.rain-drop,.snow-flake{position:absolute;opacity:.65;width:2px;height:100%;animation:rainfall 1s linear infinite}
+.rain-drop:before,.snow-flake:before{content:'';display:block;width:100%;height:14px;background:#e2f6ff;transform:rotate(10deg)}
+.snow-flake{width:5px;animation-name:snowfall}.snow-flake:before{height:5px;background:white;transform:none}
+@keyframes rainfall{from{transform:translate(60px,-105%)}to{transform:translate(-60px,105%)}}
+@keyframes snowfall{from{transform:translate(-30px,-105%)}50%{transform:translate(24px,0)}to{transform:translate(-12px,105%)}}
+@keyframes distant-bolt{0%,72%,83%,100%{opacity:0}76%{opacity:.68}}
+.weather-badge{position:absolute;z-index:2;right:3%;top:8px;display:flex;align-items:center;gap:8px;color:#fff;font-size:12px;background:#191d3dc9;border:2px solid #25243d;border-radius:7px;padding:0 9px}
+.weather-badge button{padding:6px 0;font-weight:700}.weather-badge a{text-decoration:underline}
+@media(max-width:650px){.weather-badge{max-width:94%}.celestial{right:4%;top:48%}.castle-layer{right:2%;height:25%}.stage .stage-inner{padding-top:58px}}

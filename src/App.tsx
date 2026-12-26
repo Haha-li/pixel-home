@@ -1,3 +1,4 @@
+import type {WeatherInfo} from './types'
 ﻿import {useState,useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import './index.css'
@@ -16,7 +17,7 @@ import {useStore,validLink} from './utils/storage'
 import {playCoin,playPipe,playPowerUp} from './utils/sound'
 import type {PageView,ThemeMode,BlogPost} from './types'
 import {AdminPanel} from './components/AdminPanel'
-import {mergeBootstrap,applyPostLikes,applyCoins,fetchBootstrap,incrementCoins,likePost,type Bootstrap} from './utils/api'
+import {fetchWeather,mergeBootstrap,applyPostLikes,applyCoins,fetchBootstrap,incrementCoins,likePost,type Bootstrap} from './utils/api'
 const adminRoute=location.pathname==='/admin'||location.hash==='#/admin'
 import {defaultSettings,mergeSettings} from './data/defaults'
 function validCount(n:number){return Number.isSafeInteger(n)&&n>=0}
@@ -43,6 +44,15 @@ function writeBootstrapCache(data:Bootstrap){
 }
 function App(){
  useEffect(initBumpFx,[])
+ const [weather,setWeather]=useState<WeatherInfo|null>(null)
+ useEffect(()=>{
+  if(adminRoute)return
+  let active=true
+  const update=async()=>{const info=await fetchWeather();if(active)setWeather(info)}
+  void update()
+  const timer=setInterval(update,1800000)
+  return ()=>{active=false;clearInterval(timer)}
+ },[])
  const [now,tick]=useState(new Date()),[mode,change]=useStore<ThemeMode>('themeMode','auto',v=>Object.prototype.hasOwnProperty.call(labels,v))
  const [page,setPage]=useState<PageView>(adminRoute?'admin':'home'),[previous,remember]=useState<PageView>('home'),[post,select]=useState<BlogPost|null>(null)
  const [query,filter]=useState(''),[category,setCategory]=useState('全部')
@@ -65,7 +75,7 @@ function App(){
  useEffect(()=>{if(cloud!==undefined)document.title=settings.pageTitle},[cloud,settings.pageTitle])
  const period=getEffectivePeriod(mode,now)
  if(cloud===undefined||error)return <main className={'world loading-screen '+period}>
-  <Landscape/>
+  <Landscape weather={weather?.kind}/>
   <div className="pixel-card" role={error?'alert':'status'}>
    {error?<><p>加载失败：{error}</p><button className="switch" onClick={load}>重试</button></>:<>
     <div className="loading-party"><Icon name="hero" size={48}/><Icon name="coin" size={24}/></div>
@@ -125,7 +135,7 @@ function App(){
  const sidebar=<SidebarWidgets posts={list} settings={settings} categories={categories} openAll={()=>go('blog')} now={now} category={category} choose={choose}/>
  return <div className={'world '+period}><TopHud settings={settings} page={page} go={go} period={period} mode={mode} change={change} coins={coins}/>
  <div key={page==='post'?'post-'+post?.id:page} className="page-enter">
- {page==='home'&&<HeroStage matchCount={items.length} settings={settings} date={now} day={day} filter={filter} query={query} coins={coins} links={cloud?.shortcuts} hit={hit}/>}
+ {page==='home'&&<HeroStage weather={weather} matchCount={items.length} settings={settings} date={now} day={day} filter={filter} query={query} coins={coins} links={cloud?.shortcuts} hit={hit}/>}
  {page==='home'&&<div className="wrap cat-pills mobile-cats flex gap-2 overflow-x-auto pb-1">{categoryButtons}</div>}
  {page==='blog'&&<div className="wrap py-8"><Search matchCount={items.length} query={query} filter={filter}/>
     <div className="cat-pills flex flex-wrap justify-center gap-2 mt-4">

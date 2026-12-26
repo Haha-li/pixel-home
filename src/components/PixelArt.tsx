@@ -1,3 +1,4 @@
+import type {WeatherKind} from '../types'
 ﻿import type {BlogPost} from '../types'
 export const SHORTCUT_ICONS=['qblock','cap','star','fire','coin','brick','pipe','shell'] as const
 export function shortcutIcon(index:number){return SHORTCUT_ICONS[index%SHORTCUT_ICONS.length]}
@@ -39,14 +40,26 @@ const icons={
  lamp:<><path fill="#33253e" d="M7 1h2v2h3v7H9v6H7v-6H4V3h3z"/><path fill="#ffe28b" d="M5 4h6v5H5z"/></>}
 export function Icon({name,size=32}:{name:keyof typeof icons,size?:number}){return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 16 16" shapeRendering="crispEdges">{icons[name]}</svg>}
 const dots=Array.from({length:95},(_,i)=>i)
-export function Landscape(){return <svg className="land" viewBox="0 0 480 126" preserveAspectRatio="none" shapeRendering="crispEdges" aria-hidden="true">
+export function Landscape({weather='clear'}:{weather?:WeatherKind}){
+ const snowy=weather==='snow'
+ const wet=weather==='rain'||weather==='storm'
+ return <div className={'weather-layer '+weather} aria-hidden="true">
+ {weather==='clear'&&<svg className="celestial" viewBox="0 0 32 32">
+  <circle className="sun" cx="16" cy="16" r="15" fill="#fff3af"/>
+  <path className="moon" fill="#fff5cd" d="M22 2.25A15 15 0 1 0 30 21A13 13 0 0 1 22 2.25Z"/>
+ </svg>}
+ <svg className="land" viewBox="0 0 480 126" preserveAspectRatio="none" shapeRendering="crispEdges" aria-hidden="true">
 <g className="stars" fill="#fffac8">{dots.map(i=><rect key={i} style={{animationDelay:`-${i%17*.23}s`}} x={i*137%480} y={i*i*13%83} width={i%3?1:2} height="1"/>)}</g>
 <path className="meteor" stroke="#fff4c4" d="M160 0l-16 8h3"/><path className="meteor second" stroke="#fff" d="M435 8l-12 6h2"/>
-<circle cx="395" cy="38" r="18" fill="#fff3af"/><circle className="moon" cx="402" cy="32" r="16" fill="#242857"/>
-{[0,1,2,3,4].map(i=><g key={i} className="cloud" style={{animationDelay:`-${i*4}s`,animationDuration:`${19+i*3}s`}}><path transform={`translate(${i*111-22} ${10+i*23%45})`} fill="var(--cloud)" d="M0 17h8v-5h11V5h8V1h15v5h7v6h12v4h9v5H0zM-9 24h41v2H-9z"/></g>)}
+{dots.slice(0,weather==='clear'?4:11).map(i=><g key={i} className="cloud" style={{animationDelay:`-${i*4}s`,animationDuration:`${19+i*3}s`}}><path transform={`translate(${(i*119)%510-22} ${10+i*23%45})`} fill="var(--cloud)" d="M0 17h8v-5h11V5h8V1h15v5h7v6h12v4h9v5H0zM-9 24h41v2H-9z"/></g>)}
 {[0,1,2].map(j=><path key={j} fill={`var(--hill${j})`} d={'M0 126'+dots.map(i=>`H${i*5}V${72+16*j+Math.round(12*Math.sin(i*.23+j)+6*Math.cos(i*.44+j))}`).join('')+'H480V126Z'}/>)}
-<g transform="translate(402 54)">{[0,12,24].map((x,i)=><g key={x} transform={`translate(${x} ${i===1?-11:0})`}><path fill="#554164" d="M0 9h12v38H0z"/><path fill="#d88979" d="M1 10h7v36H1z"/><path fill="#a33e51" d="M-2 10V7h3V4h3V1h4v3h3v3h3v3z"/><path fill="#ffe487" d="M4 14h3v6H4zm0 10h3v6H4z"/></g>)}</g>
-{dots.map(i=><path key={i} fill={i%2?'var(--hill2)':'var(--hill1)'} transform={`translate(${i*6} ${97+i*13%23})`} d="M0 30V8h3V4h2V0h3v5h3v4h3v21z"/>)}</svg>}
+{dots.map(i=><path key={i} fill={i%2?'var(--hill2)':'var(--hill1)'} transform={`translate(${i*6} ${97+i*13%23})`} d="M0 30V8h3V4h2V0h3v5h3v4h3v21z"/>)}</svg>
+ <svg className="castle-layer" viewBox="-2 -12 40 59" shapeRendering="crispEdges">{[0,12,24].map((x,i)=><g key={x} transform={`translate(${x} ${i===1?-11:0})`}><path fill="#554164" d="M0 9h12v38H0z"/><path fill="#d88979" d="M1 10h7v36H1z"/><path fill="#a33e51" d="M-2 10V7h3V4h3V1h4v3h3v3h3v3z"/><path fill="#ffe487" d="M4 14h3v6H4zm0 10h3v6H4z"/></g>)}</svg>
+ {weather==='storm'&&<svg className="bolt" viewBox="0 0 24 48"><path fill="#fff9c8" d="M14 0h9L11 19h10L0 48l9-23H1z"/></svg>}
+ {(wet||snowy)&&dots.slice(0,snowy?44:75).map(i=><i key={i} className={snowy?'snow-flake':'rain-drop'} style={{
+  left:(i*37%101)+'%',top:(i*53%101)+'%',animationDelay:-(i*0.37)+'s',animationDuration:(snowy?5+i%5:.7+i%5*.1)+'s'
+ }}/>)}</div>
+}
 export function Cover({id}:{id:BlogPost['cover']}){return <svg className="cover" viewBox="0 0 160 60" preserveAspectRatio="xMidYMid slice" shapeRendering="crispEdges" aria-hidden="true">
 <rect width="160" height="60" fill={{cave:'#22204e',sakura:'#ffced0',starry:'#252957',desk:'#674365',sunset:'#f18883',forest:'#629e94',city:'#271f54',castle:'#75bffd'}[id]}/>
 {dots.map(i=><rect key={i} x={i*47%160} y={i*i*7%60} width="1" height="1" fill="#ffefb8"/>)}

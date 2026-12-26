@@ -17,3 +17,7 @@ export type SiteSettings={
  statsTitle:string;hp:number;xp:number;skills:string[];pipesTitle:string;timeWidgetTitle:string;countdownLabel:string;countdownDate:string
  aboutTitle:string;aboutBody:string;projects:ProjectItem[]
 }
+export const weatherLabels={clear:'晴',cloudy:'多云 / 阴',rain:'雨',snow:'雪',storm:'雷雨'} as const
+export type WeatherKind=keyof typeof weatherLabels
+export type WeatherMode='auto'|WeatherKind
+export type WeatherInfo={kind:WeatherKind;temp:number;city:string;label:string}

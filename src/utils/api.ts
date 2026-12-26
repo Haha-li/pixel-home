@@ -59,3 +59,14 @@ export function moveItem<T>(list:T[],from:number,to:number):T[]{
  return result
 }
 export const reorderShortcuts=(token:string,ids:number[])=>send('shortcuts',token,{method:'PUT',data:{ids}})
+import {weatherLabels,type WeatherInfo} from '../types'
+export async function fetchWeather():Promise<WeatherInfo|null>{
+ try{
+  const r=await fetchWithTimeout('/api/weather',{},6500)
+  if(!r.ok||!r.headers.get('content-type')?.includes('application/json'))return null
+  const info:WeatherInfo=await r.json()
+  if(!Object.prototype.hasOwnProperty.call(weatherLabels,info.kind)||!Number.isFinite(info.temp))return null
+  if(typeof info.city!=='string'||typeof info.label!=='string')return null
+  return info
+ }catch(error){console.warn('天气请求失败',error);return null}
+}
