@@ -59,17 +59,19 @@ function obstacles(c:Brush,s:RunnerState){
   paint(c,'#94461d')([x-w-2,y-8,w*2+4,16]);paint(c,'#ffb819')([x-w,y-9,w*2,17]);paint(c,'#fff793')([x-w,y-6,3,10])
  }
 }
-// 原创小狐狸信使，尾巴和脚步按奔跑节奏交替。
-function fox(c:Brush,p:RunnerState['player']){
- const x=PLAYER_X,y=Math.round(p.y),stride=p.vy?3:Math.round(3*Math.sin(p.step))
- const dark=paint(c,ink),fur=paint(c,'#ff7a38'),white=paint(c,'#fff2cd')
- dark([x-13,y+13+stride,17,11]);fur([x-11,y+15+stride,14,7]);white([x-11,y+15+stride,5,7])
- dark([x+1,y+1,7,12]);dark([x+15,y,7,13]);dark([x,y+6,24,19]);dark([x+20,y+11,7,7])
- fur([x+3,y+4,3,7]);fur([x+17,y+3,3,7]);fur([x+2,y+8,20,15]);white([x+12,y+13,12,4]);dark([x+16,y+9,3,4])
- paint(c,'#23e0da')([x-4,y+17,27,4]);white([x+11,y+21,8,3]);dark([x+3-stride,y+24,7,6]);dark([x+15+stride,y+24,7,6])
+function hero(c:Brush,p:RunnerState['player']){
+ const stride=p.vy?1:Math.round(Math.sin(p.step))
+ c.save();c.translate(PLAYER_X-3,Math.round(p.y)-2);c.scale(2,2)
+ const dark=paint(c,'#272338')
+ dark([4,0,8,2]);dark([3,2,11,9]);dark([1,5,2,6]);dark([3,11,9,2])
+ dark([3-stride,13,4,3-Math.max(0,stride)]);dark([9+stride,13,3,3+Math.min(0,stride)])
+ const hat=paint(c,'#fc924c')
+ hat([4,2,8,2]);hat([2,4,12,2]);paint(c,'#ffe674')([7,2,3,2])
+ paint(c,'#ffd69a')([5,6,8,4]);paint(c,'#272338')([7,6,1,2]);dark([11,6,1,2])
+ paint(c,'#33cfc4')([3,10,9,2]);c.restore()
 }
 function draw(c:Brush,s:RunnerState,period:ThemePeriod){
- landscape(c,s.distance,period);obstacles(c,s);fox(c,s.player)
+ landscape(c,s.distance,period);obstacles(c,s);hero(c,s.player)
  for(const p of s.particles){
   if(!p.text){paint(c,p.color)([p.x,p.y,4,4]);continue}
   c.font='bold 18px monospace';c.fillStyle=ink;c.fillText(p.text,p.x+1,p.y+2);c.fillStyle=p.color;c.fillText(p.text,p.x,p.y)
@@ -77,7 +79,7 @@ function draw(c:Brush,s:RunnerState,period:ThemePeriod){
 }
 export function PixelGame(props:Props){
  const [open,setOpen]=useState(false)
- return open?<Arcade {...props} close={()=>setOpen(false)}/>:<button className="game-fab" title="像素跑酷" aria-label="打开像素跑酷小游戏" onClick={()=>setOpen(true)}>
+ return open?<Arcade {...props} close={()=>setOpen(false)}/>:<button className="game-fab" title="HUHU RUN" aria-label="打开 HUHU RUN 像素跑酷" onClick={()=>setOpen(true)}>
   <svg aria-hidden="true" width="30" height="24" viewBox="0 0 20 16" shapeRendering="crispEdges"><path fill="currentColor" d="M3 2h14v2h2v4h1v6h-5v-2h-2v-2H7v2H5v2H0V8h1V4h2z"/><path fill="#fff5d2" d="M4 4h2v2h2v2H6v2H4V8H2V6h2z"/><path fill="#ffbd48" d="M12 7h2v2h-2zm3-3h2v2h-2z"/></svg>
  </button>
 }
@@ -121,20 +123,20 @@ function Arcade(props:Props & {close:()=>void}){
   frame=requestAnimationFrame(tick)
   return ()=>{cancelAnimationFrame(frame);modal.close()}
  },[game])
- return <dialog ref={dialog} className="game-backdrop" aria-modal="true" aria-label="像素跑酷小游戏" onCancel={e=>{e.preventDefault();close()}} onKeyDown={e=>{
+ return <dialog ref={dialog} className="game-backdrop" aria-modal="true" aria-label="HUHU RUN 像素跑酷" onCancel={e=>{e.preventDefault();close()}} onKeyDown={e=>{
   if(e.code==='KeyR'&&game.status==='over'){restart();return}
   if(!['Space','ArrowUp','KeyW'].includes(e.code))return
   if(e.code==='Space'&&e.target instanceof HTMLButtonElement)return
   e.preventDefault();if(!e.repeat)jump()
  }}>
   <div className="game-modal">
-   <div className="game-hud"><strong>PIXEL RUN</strong><span>分数 {hud.score}</span><b>金币 ×{hud.coins}</b><span>最高 {Math.max(hud.score,props.best)}</span>
+   <div className="game-hud"><strong>HUHU RUN</strong><span>分数 {hud.score}</span><b>金币 ×{hud.coins}</b><span>最高 {Math.max(hud.score,props.best)}</span>
     <button aria-pressed={sound} onClick={()=>{setSound(toggleSound());canvas.current?.focus()}}>音效 {sound?'开':'关'}</button>
     <button aria-label="关闭游戏" onClick={close}>×</button>
    </div>
    <div className="game-screen">
-    <canvas ref={canvas} width={GAME_W} height={GAME_H} className="game-canvas" tabIndex={0} aria-label="小狐狸跑酷，按空格跳跃，再按一次二段跳" onPointerDown={e=>{if(e.button===0)jump()}}/>
-    {hud.status==='idle'&&<div className="game-prompt"><strong>小狐快递</strong>点击或按空格出发</div>}
+    <canvas ref={canvas} width={GAME_W} height={GAME_H} className="game-canvas" tabIndex={0} aria-label="HUHU RUN 像素跑酷，按空格跳跃，再按一次二段跳" onPointerDown={e=>{if(e.button===0)jump()}}/>
+    {hud.status==='idle'&&<div className="game-prompt"><strong>HUHU RUN</strong>点击或按空格出发</div>}
     {hud.status==='over'&&<div className="game-prompt"><strong>本局 {hud.score} 分</strong><button onClick={restart}>再来一局 · R</button></div>}
    </div>
    <p>空格 / ↑ / W / 点击画面跳跃，连按可二段跳 · 躲开水管，顶 ? 砖、吃金币计入主页</p>
