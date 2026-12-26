@@ -4,8 +4,12 @@ export type PageView='home'|'blog'|'projects'|'about'|'post'|'admin'
 export type SearchEngine='local'|'google'|'bing'|'github'
 export type ShortcutItem={id?:number,name:string,url:string}
 export const COVER_IDS=['cave','sakura','desk','starry','sunset','forest','city','castle'] as const
-export type CoverId=(typeof COVER_IDS)[number]
-export const COVER_LABELS:Record<CoverId,string>={
+export type PresetCoverId=(typeof COVER_IDS)[number]
+export type CoverId=PresetCoverId|`/api/images/${string}`
+export const CUSTOM_COVER_RE=/^\/api\/images\/[a-zA-Z0-9_-]{8,64}$/
+export function isCustomCover(value:unknown):value is `/api/images/${string}`{return typeof value==='string'&&CUSTOM_COVER_RE.test(value)}
+export function isValidCover(value:unknown):value is CoverId{return isCustomCover(value)||(typeof value==='string'&&(COVER_IDS as readonly string[]).includes(value))}
+export const COVER_LABELS:Record<PresetCoverId,string>={
  cave:'水晶洞',sakura:'樱花林',desk:'书桌',starry:'星空',
  sunset:'海边落日',forest:'像素森林',city:'霓虹夜市',castle:'云端城堡'
 }

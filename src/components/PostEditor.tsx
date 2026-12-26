@@ -1,8 +1,8 @@
-import {COVER_IDS,COVER_LABELS} from '../types'
+import {COVER_IDS,COVER_LABELS,isCustomCover} from '../types'
 ﻿import {useEffect,useRef,useState} from 'react'
 import type {BlogPost,CoverId} from '../types'
 import type {Draft} from '../utils/api'
-import {ALLOWED_IMAGE_TYPES,prepareImageForUpload} from '../utils/image'
+import {ALLOWED_IMAGE_TYPES,generatePixelCover,prepareImageForUpload} from '../utils/image'
 import {getCategories} from '../data/posts'
 import {Cover} from './PixelArt'
 import {MarkdownView,estimateMinutes,extractSummary} from './MarkdownView'
@@ -38,6 +38,18 @@ function Writer({post,categories,changed,submit,busy,notify,uploadImage}:WriterP
  const [text,write]=useState(post?.body.join('\n\n')||''),[code,setCode]=useState(post?.code||''),[tip,setTip]=useState(post?.tip||'')
  const ref=useRef<HTMLTextAreaElement>(null),minutes=estimateMinutes(text)
  const fileRef=useRef<HTMLInputElement>(null),[uploading,setUploading]=useState(false)
+ const coverRef=useRef<HTMLInputElement>(null),[generatingCover,setGeneratingCover]=useState(false)
+ async function handleCoverFile(file:File){
+  if(generatingCover)return
+  setGeneratingCover(true);notify('正在生成像素封面…')
+  try{
+   const {url}=await uploadImage(await generatePixelCover(file))
+   if(!coverRef.current)return
+   if(!isCustomCover(url))throw Error('封面地址无效')
+   setCover(url);changed();notify('像素封面已生成','ok')
+  }catch(error){if(coverRef.current)notify(String(error),'err')}
+  finally{setGeneratingCover(false)}
+ }
  const [imgMenu,setImgMenu]=useState(false),menuRef=useRef<HTMLDivElement>(null)
  useEffect(()=>{
   if(!imgMenu)return
@@ -97,6 +109,7 @@ function Writer({post,categories,changed,submit,busy,notify,uploadImage}:WriterP
   replaceSelection(el,prefix+left+value+right+suffix,[start,start+value.length]);notify('已插入：'+label)
  }
  function publish(){
+  if(generatingCover)return notify('请等封面生成完成再保存','err')
   if(uploading)return notify('请等图片上传完成再保存','err')
   if(!title.trim())return notify('请先填写文章标题','err')
   if(!text.trim())return notify('请先填写正文','err')
@@ -107,12 +120,20 @@ function Writer({post,categories,changed,submit,busy,notify,uploadImage}:WriterP
  }
  return <form className="writer min-w-0 grid gap-5" onChange={changed} onSubmit={e=>{e.preventDefault();publish()}}>
   <div className="flex flex-wrap gap-3 items-center"><h2>{post?'编辑文章':'新建文章'}</h2><small className="grow">{text.replace(/\s/g,'').length} 字 · 约 {minutes} 分钟</small>
-  <div className="flex gap-1 flex-wrap">{['写作','分屏预览','纯预览'].map(v=><button key={v} type="button" disabled={uploading&&v==='纯预览'} aria-pressed={view===v} onClick={()=>show(v)}>{v}</button>)}</div></div>
+  <div className="flex gap-1 flex-wrap">{['写作','分屏预览','纯预览'].map(v=><button key={v} type="button" disabled={(uploading||generatingCover)&&v==='纯预览'} aria-pressed={view===v} onClick={()=>show(v)}>{v}</button>)}</div></div>
   {view!=='纯预览'&&<>
    <input className="headline" aria-label="文章标题" placeholder="写下一个好标题…" value={title} maxLength={160} onChange={e=>setTitle(e.target.value)}/>
    <div className="grid gap-4 md:grid-cols-[1fr_2fr]"><div><label>文章分类<input placeholder="输入或选择分类" value={category} maxLength={32} onChange={e=>setCategory(e.target.value)}/></label>
     <div className="flex flex-wrap gap-2 mt-2">{categories.map(c=><button type="button" key={c} aria-pressed={category===c} onClick={()=>{setCategory(c);changed()}}>{c}</button>)}</div></div>
-    <fieldset><legend>选择封面</legend><div className="grid grid-cols-2 sm:grid-cols-4 gap-3">{COVER_IDS.map(id=><button type="button" className="thumb" key={id} aria-pressed={id===cover} onClick={()=>{setCover(id);changed()}}><Cover id={id}/>{COVER_LABELS[id]}</button>)}</div></fieldset>
+    <fieldset disabled={generatingCover}><legend>选择封面</legend><div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+     {COVER_IDS.map(id=><button type="button" className="thumb" key={id} aria-pressed={id===cover} onClick={()=>{setCover(id);changed()}}><Cover id={id}/>{COVER_LABELS[id]}</button>)}
+     {isCustomCover(cover)&&<button type="button" className="thumb" aria-pressed={true} disabled><Cover id={cover}/>自定义像素</button>}
+    </div>
+    <button type="button" className="mt-3" onClick={()=>coverRef.current?.click()}>{generatingCover?'生成中…':'上传生成像素封面'}</button>
+    <input ref={coverRef} hidden type="file" accept="image/*" onChange={e=>{
+     const file=e.target.files?.[0];e.target.value=''
+     if(file)void handleCoverFile(file)
+    }}/></fieldset>
    </div>
    <div><div className="flex justify-between items-center"><label htmlFor="summary">文章摘要（选填） · {summary.length}/600</label><button type="button" onClick={()=>{
      const result=extractSummary(text)

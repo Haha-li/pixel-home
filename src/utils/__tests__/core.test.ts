@@ -220,3 +220,26 @@ it('站内图片鉴权、大小、格式、上传和公开读取',async()=>{
   expect((await get('../')).status).toBe(400)
  }finally{if(shim)Reflect.deleteProperty(subtle,'timingSafeEqual')}
 })
+
+import {isValidCover,type CoverId} from '../../types'
+import {pixelateRgba,generatePixelCover} from '../image'
+it.each(['/api/images/abc12345','/api/images/../x','javascript:alert(1)','https://example.com/a.png','/api/images/x'])('像素封面校验 %s',value=>{
+ const valid=value==='/api/images/abc12345',cover=value as CoverId
+ expect(isValidCover(value)).toBe(valid)
+ expect(validatePostInput({...fixtures[0],cover})).toBe(valid)
+ const settings={...defaultSettings,projects:[{title:'友链',summary:'',url:'',cover}]}
+ expect(validateSettingsInput(settings)).toBe(valid)
+ expect(mergeSettings(settings).projects.length).toBe(valid?1:0)
+})
+it('像素封面渲染站内图片',()=>{
+ const html=renderToStaticMarkup(createElement(Cover,{id:'/api/images/abc12345'}))
+ expect(html).toContain('<img class="cover pixel-cover"')
+ expect(html).toContain('src="/api/images/abc12345"')
+})
+it('像素封面有序抖动、六级色阶与不透明背景',()=>{
+ const data=new Uint8ClampedArray(64).fill(127)
+ pixelateRgba(data,4,4)
+ expect(new Set(data)).toEqual(new Set([102,153,255]))
+ data.forEach((v,i)=>expect(i%4===3?v:v%51).toBe(i%4===3?255:0))
+})
+it('像素封面拒绝空文件',async()=>{await expect(generatePixelCover(new Blob())).rejects.toThrow('图片内容为空')})

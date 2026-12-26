@@ -1,5 +1,5 @@
 ﻿import {useState} from 'react'
-import type {WeatherKind} from '../types'
+import {isCustomCover,type WeatherKind} from '../types'
 ﻿import type {BlogPost} from '../types'
 export const SHORTCUT_ICONS=['qblock','cap','star','fire','coin','brick','pipe','shell'] as const
 export function shortcutIcon(index:number){return SHORTCUT_ICONS[index%SHORTCUT_ICONS.length]}
@@ -61,7 +61,9 @@ export function Landscape({weather='clear'}:{weather?:WeatherKind}){
   left:(i*37%101)+'%',top:(i*53%101)+'%',animationDelay:-(i*0.37)+'s',animationDuration:(snowy?5+i%5:.7+i%5*.1)+'s'
  }}/>)}</div>
 }
-export function Cover({id}:{id:BlogPost['cover']}){return <svg className="cover" viewBox="0 0 160 60" preserveAspectRatio="xMidYMid slice" shapeRendering="crispEdges" aria-hidden="true">
+export function Cover({id}:{id:BlogPost['cover']}){
+ if(isCustomCover(id))return <img className="cover pixel-cover" src={id} alt="" loading="lazy" decoding="async"/>
+ return <svg className="cover" viewBox="0 0 160 60" preserveAspectRatio="xMidYMid slice" shapeRendering="crispEdges" aria-hidden="true">
 <rect width="160" height="60" fill={{cave:'#22204e',sakura:'#ffced0',starry:'#252957',desk:'#674365',sunset:'#f18883',forest:'#629e94',city:'#271f54',castle:'#75bffd'}[id]}/>
 {dots.map(i=><rect key={i} x={i*47%160} y={i*i*7%60} width="1" height="1" fill="#ffefb8"/>)}
 {id==='sunset'&&<>
