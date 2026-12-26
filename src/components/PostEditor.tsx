@@ -38,6 +38,7 @@ function Writer({post,categories,changed,submit,busy,notify,uploadImage}:WriterP
  const [text,write]=useState(post?.body.join('\n\n')||''),[code,setCode]=useState(post?.code||''),[tip,setTip]=useState(post?.tip||'')
  const ref=useRef<HTMLTextAreaElement>(null),minutes=estimateMinutes(text)
  const fileRef=useRef<HTMLInputElement>(null),[uploading,setUploading]=useState(false)
+ const [customCovers,setCustomCovers]=useState<CoverId[]>(()=>isCustomCover(post?.cover)?[post.cover]:[])
  const coverRef=useRef<HTMLInputElement>(null),[generatingCover,setGeneratingCover]=useState(false)
  async function handleCoverFile(file:File){
   if(generatingCover)return
@@ -46,6 +47,7 @@ function Writer({post,categories,changed,submit,busy,notify,uploadImage}:WriterP
    const {url}=await uploadImage(await generatePixelCover(file))
    if(!coverRef.current)return
    if(!isCustomCover(url))throw Error('封面地址无效')
+   setCustomCovers(list=>list.includes(url)?list:[...list,url])
    setCover(url);changed();notify('像素封面已生成','ok')
   }catch(error){if(coverRef.current)notify(String(error),'err')}
   finally{setGeneratingCover(false)}
@@ -127,7 +129,7 @@ function Writer({post,categories,changed,submit,busy,notify,uploadImage}:WriterP
     <div className="flex flex-wrap gap-2 mt-2">{categories.map(c=><button type="button" key={c} aria-pressed={category===c} onClick={()=>{setCategory(c);changed()}}>{c}</button>)}</div></div>
     <fieldset disabled={generatingCover}><legend>选择封面</legend><div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
      {COVER_IDS.map(id=><button type="button" className="thumb" key={id} aria-pressed={id===cover} onClick={()=>{setCover(id);changed()}}><Cover id={id}/>{COVER_LABELS[id]}</button>)}
-     {isCustomCover(cover)&&<button type="button" className="thumb" aria-pressed={true} disabled><Cover id={cover}/>自定义像素</button>}
+     {customCovers.map((id,i)=><button type="button" className="thumb" key={id} aria-pressed={id===cover} onClick={()=>{setCover(id);changed()}}><Cover id={id}/>{customCovers.length>1?`自定义 ${i+1}`:'自定义像素'}</button>)}
     </div>
     <button type="button" className="mt-3" onClick={()=>coverRef.current?.click()}>{generatingCover?'生成中…':'上传生成像素封面'}</button>
     <input ref={coverRef} hidden type="file" accept="image/*" onChange={e=>{

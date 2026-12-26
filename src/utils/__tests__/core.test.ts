@@ -279,3 +279,18 @@ it('像素封面有序抖动、六级色阶与不透明背景',()=>{
  data.forEach((v,i)=>expect(i%4===3?v:v%51).toBe(i%4===3?255:0))
 })
 it('像素封面拒绝空文件',async()=>{await expect(generatePixelCover(new Blob())).rejects.toThrow('图片内容为空')})
+
+import {vi} from 'vitest'
+it.each([[800,600,40,30],[600,900,20,30],[1600,400,80,20]])('像素封面完整缩放 %i×%i',async(w,h,width,height)=>{
+ const image={width:w,height:h,close:vi.fn()},drawImage=vi.fn()
+ vi.stubGlobal('createImageBitmap',async()=>image)
+ vi.stubGlobal('document',{createElement:()=>({
+  getContext(){return {canvas:this,drawImage,fillRect:vi.fn(),putImageData:vi.fn(),getImageData:()=>({data:new Uint8ClampedArray(width*height*4)})}},
+  toBlob(done:(blob:Blob)=>void){done(new Blob([png],{type:'image/png'}))}
+ })})
+ try{
+  await generatePixelCover(new Blob([png]))
+  expect(drawImage.mock.calls.map(call=>call.slice(1))).toEqual([[0,0,width,height],[0,0,width*6,height*6]])
+  expect(image.close).toHaveBeenCalledOnce()
+ }finally{vi.unstubAllGlobals()}
+})

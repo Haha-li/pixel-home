@@ -2,7 +2,7 @@ import {COVER_IDS,COVER_LABELS,isCustomCover} from '../types'
 import {generatePixelCover} from '../utils/image'
 ﻿import {useEffect,useRef,useState} from 'react'
 import {defaultSettings,textLimits,validateSettingsInput} from '../data/defaults'
-import type {SiteSettings,ShortcutItem} from '../types'
+import type {CoverId,SiteSettings,ShortcutItem} from '../types'
 import * as api from '../utils/api'
 
 import {Cover,Icon,shortcutIcon} from './PixelArt'
@@ -139,6 +139,7 @@ function LinksManager({links,busy,add,remove,reorder}:LinksProps){
 }
 
 function SettingsForm({settings,submit,busy,notify,uploadImage}:Feedback & {uploadImage?:(blob:Blob)=>Promise<{id:string,url:string}>,settings:SiteSettings,submit:(s:SiteSettings)=>void}){
+ const [customCovers,setCustomCovers]=useState<CoverId[][]>(()=>settings.projects.map(p=>isCustomCover(p.cover)?[p.cover]:[]))
  const [coverBusy,setCoverBusy]=useState(-1),coverTarget=useRef(-1),coverInput=useRef<HTMLInputElement>(null)
  async function uploadCover(file:File){
   if(!uploadImage||coverBusy>=0)return
@@ -148,6 +149,7 @@ function SettingsForm({settings,submit,busy,notify,uploadImage}:Feedback & {uplo
    const {url}=await uploadImage(await generatePixelCover(file))
    if(!coverInput.current)return
    if(!isCustomCover(url))throw Error('封面地址无效')
+   setCustomCovers(list=>list.map((covers,i)=>i===idx&&!covers.includes(url)?[...covers,url]:covers))
    project(idx,{cover:url});notify('友链像素封面已生成，请点击保存设置','ok')
   }catch(error){if(coverInput.current)notify(String(error),'err')}
   finally{setCoverBusy(-1)}
@@ -210,13 +212,14 @@ function SettingsForm({settings,submit,busy,notify,uploadImage}:Feedback & {uplo
  <label>外链（选填）<input type="url" maxLength={2048} value={p.url} onChange={e=>project(i,{url:e.target.value})}/></label>
    <div className="friend-covers" role="group" aria-label="选择友链封面">
     {COVER_IDS.map(id=><button type="button" key={id} disabled={coverBusy===i} title={COVER_LABELS[id]} aria-label={COVER_LABELS[id]} aria-pressed={id===p.cover} onClick={()=>project(i,{cover:id})}><Cover id={id}/></button>)}
+    {customCovers[i].map((id,k)=><button type="button" key={id} disabled={coverBusy===i} title={`自定义像素封面 ${k+1}`} aria-label={`自定义像素封面 ${k+1}`} aria-pressed={id===p.cover} onClick={()=>project(i,{cover:id})}><Cover id={id}/></button>)}
    </div>
    {uploadImage&&<button type="button" disabled={coverBusy>=0} onClick={()=>{coverTarget.current=i;coverInput.current?.click()}}>{coverBusy===i?'生成中…':'上传生成像素封面'}</button>}
-   <button className="danger" type="button" disabled={coverBusy>=0} onClick={()=>change({...draft,projects:draft.projects.filter((_,j)=>i!==j)})}>移除友链</button>
+   <button className="danger" type="button" disabled={coverBusy>=0} onClick={()=>{setCustomCovers(list=>list.filter((_,j)=>i!==j));change({...draft,projects:draft.projects.filter((_,j)=>i!==j)})}}>移除友链</button>
   </fieldset>)}
-  <div className="col-span-full"><button type="button" disabled={draft.projects.length>=100} onClick={()=>change({...draft,projects:[...draft.projects,{title:'',summary:'',cover:'cave',url:''}]})}>＋ 添加友链</button></div>
+  <div className="col-span-full"><button type="button" disabled={draft.projects.length>=100} onClick={()=>{setCustomCovers(list=>[...list,[]]);change({...draft,projects:[...draft.projects,{title:'',summary:'',cover:'cave',url:''}]})}}>＋ 添加友链</button></div>
  </section>
  <div className="settings-bar">
- <button type="button" disabled={coverBusy>=0} onClick={()=>{if(confirm('将表单恢复为默认值？保存后生效。')){change(defaultSettings);setSkills(defaultSettings.skills.join('，'));notify('已恢复默认值，保存后生效')}}}>恢复默认</button>
+ <button type="button" disabled={coverBusy>=0} onClick={()=>{if(confirm('将表单恢复为默认值？保存后生效。')){setCustomCovers([]);change(defaultSettings);setSkills(defaultSettings.skills.join('，'));notify('已恢复默认值，保存后生效')}}}>恢复默认</button>
  <button className="gold">{busy||'保存设置 ↗'}</button></div></form>
 }

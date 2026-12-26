@@ -53,14 +53,16 @@ function coverCanvas(width:number,height:number){
 // 每次生成使用独立画布，只上传转换后的 PNG。
 export async function generatePixelCover(file:Blob):Promise<Blob>{
  if(!file.size)throw Error('图片内容为空')
- const width=80,height=30,grid=coverCanvas(width,height)
+ let grid:CanvasRenderingContext2D
  const image=await decodeImage(file)
  try{
-  const scale=Math.min(image.width/width,image.height/height)
-  const sw=width*scale,sh=height*scale
+  const scale=Math.min(80/image.width,30/image.height)
+  const width=Math.max(1,Math.round(image.width*scale)),height=Math.max(1,Math.round(image.height*scale))
+  grid=coverCanvas(width,height)
   grid.fillStyle='#252957';grid.fillRect(0,0,width,height)
-  grid.drawImage(image,(image.width-sw)/2,(image.height-sh)/2,sw,sh,0,0,width,height)
+  grid.drawImage(image,0,0,width,height)
  }finally{image.close()}
+ const {width,height}=grid.canvas
  const pixels=grid.getImageData(0,0,width,height)
  pixelateRgba(pixels.data,width,height)
  grid.putImageData(pixels,0,0)
