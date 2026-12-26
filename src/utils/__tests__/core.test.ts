@@ -471,3 +471,17 @@ import {placeTooltip} from '../../components/PixelTooltip'
 it.each([[140,100,90,62],[300,100,192,62],[0,100,8,62],[140,4,90,32]])('悬浮提示在 %i,%i 自动避开视口边缘',(left,top,x,y)=>{
  expect(placeTooltip({left,top,width:20,height:20},{width:120,height:30},{width:320,height:200})).toEqual({left:x,top:y})
 })
+
+import {buildCalendarMonth,formatLocalDate} from '../../components/PixelDatePicker'
+it.each([[2024,2,29,'2024-01-29'],[2026,2,28,'2026-01-26'],[2026,1,31,'2025-12-29'],[2026,12,31,'2026-11-30']] as const)('像素日历 %i 年 %i 月周一对齐',(year,month,count,start)=>{
+ const cells=buildCalendarMonth(year,month)
+ expect(cells).toHaveLength(42)
+ expect(cells[0]).toMatchObject({date:start,outside:true})
+ expect(cells.filter(c=>!c.outside)).toHaveLength(count)
+ expect(cells.some(c=>c.date===`${year}-02-29`)).toBe(year===2024)
+ if(month===12){
+  expect(cells).toContainEqual({day:26,date:'2026-12-26',outside:false})
+  expect(cells).toContainEqual({day:1,date:'2027-01-01',outside:true})
+ }
+})
+it('本地日期补齐月份和日期',()=>expect(formatLocalDate(new Date(2026,0,2))).toBe('2026-01-02'))

@@ -1,6 +1,7 @@
 import {COVER_IDS,COVER_LABELS,isCustomCover} from '../types'
 ﻿import {useEffect,useRef,useState} from 'react'
 import type {BlogPost,CoverId} from '../types'
+import {PixelDatePicker,formatLocalDate} from './PixelDatePicker'
 import {getCountdownDays} from '../utils/theme'
 import type {Draft} from '../utils/api'
 import {ALLOWED_IMAGE_TYPES,generatePixelCover,prepareImageForUpload} from '../utils/image'
@@ -33,12 +34,8 @@ export function PostEditor({dirtyRef:dirty,posts,publish,remove,busy,notify,uplo
  </div>
 }
 type WriterProps=EditorProps & {post?:BlogPost,categories:string[],changed:()=>void,submit:(draft:Draft)=>Promise<void>}
-function todayInput(){
- const d=new Date()
- return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-')
-}
 function Writer({post,categories,changed,submit,busy,notify,uploadImage}:WriterProps){
- const [date,setDate]=useState(()=>post?.date?post.date.replaceAll('.','-'):todayInput())
+ const [date,setDate]=useState(()=>post?.date?post.date.replaceAll('.','-'):formatLocalDate(new Date()))
  const [view,show]=useState('写作'),[title,setTitle]=useState(post?.title||''),[category,setCategory]=useState(post?.category||'')
  const [cover,setCover]=useState<CoverId>(post?.cover||'cave'),[summary,setSummary]=useState(post?.summary||'')
  const [text,write]=useState(post?.body.join('\n\n')||''),[code,setCode]=useState(post?.code||''),[tip,setTip]=useState(post?.tip||'')
@@ -134,7 +131,7 @@ function Writer({post,categories,changed,submit,busy,notify,uploadImage}:WriterP
    <input className="headline" aria-label="文章标题" placeholder="写下一个好标题…" value={title} maxLength={160} onChange={e=>setTitle(e.target.value)}/>
    <div className="grid gap-4 md:grid-cols-[1fr_2fr]"><div><label>文章分类<input placeholder="输入或选择分类" value={category} maxLength={32} onChange={e=>setCategory(e.target.value)}/></label>
     <div className="flex flex-wrap gap-2 mt-2">{categories.map(c=><button type="button" key={c} aria-pressed={category===c} onClick={()=>{setCategory(c);changed()}}>{c}</button>)}</div>
-    <label className="block mt-3">发布日期<input type="date" required value={date} onChange={e=>setDate(e.target.value)}/></label></div>
+    <div className="mt-3" role="group" aria-label="发布日期"><strong>发布日期</strong><PixelDatePicker displayDot value={date} onChange={next=>{setDate(next);changed()}}/></div></div>
     <fieldset disabled={generatingCover}><legend>选择封面</legend><div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
      {COVER_IDS.map(id=><button type="button" className="thumb" key={id} aria-pressed={id===cover} onClick={()=>{setCover(id);changed()}}><Cover id={id}/>{COVER_LABELS[id]}</button>)}
      {customCovers.map((id,i)=><button type="button" className="thumb" key={id} aria-pressed={id===cover} onClick={()=>{setCover(id);changed()}}><Cover id={id}/>{customCovers.length>1?`自定义 ${i+1}`:'自定义像素'}</button>)}

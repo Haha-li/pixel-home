@@ -160,7 +160,7 @@ function App(){
     <div className="cat-pills flex flex-wrap justify-center gap-2 mt-4">
       {categoryButtons}
     </div></div>}
- {(page==='home'||page==='blog')&&<main className={'wrap board '+(page==='blog'?'blog-view':day?'':'bento')}>{grid}{sidebar}</main>}
+ {(page==='home'||page==='blog')&&<main className={'wrap board'+(page==='blog'?' blog-view':'')}>{grid}{sidebar}</main>}
  {page==='post'&&post&&<ArticleReader key={post.id} prev={list[index-1]} next={index>=0?list[index+1]:undefined} onOpen={open} post={post} count={count} like={like} back={()=>go(previous)}/>}
  {(page==='about'||page==='projects')&&<ProjectsAndAbout posts={list} settings={settings} about={page==='about'}/>}
  {page==='admin'&&<AdminPanel dirtyRef={adminDirty} backHome={()=>go('home')} settings={settings} saveLocalSettings={saveLocalSettings} data={cloud?{...cloud,posts:list}:null} refresh={refresh}/>}

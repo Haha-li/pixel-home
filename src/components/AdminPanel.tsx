@@ -6,6 +6,7 @@ import type {CoverId,SiteSettings,ShortcutItem} from '../types'
 import * as api from '../utils/api'
 
 import {Cover,Icon,shortcutIcon} from './PixelArt'
+import {PixelDatePicker} from './PixelDatePicker'
 import {askConfirm} from './PixelConfirm'
 import {PostEditor} from './PostEditor'
 type Notice={text:string,kind:'ok'|'err'|'info'}
@@ -207,7 +208,7 @@ function SettingsForm({dirtyRef:dirty,settings,submit,busy,notify,uploadImage}:F
   </label>)}
  {field('pipesTitle','分类传送标题')}{field('timeWidgetTitle','时间进度标题')}
  <label>倒计时名称（选填）<input maxLength={textLimits.countdownLabel} value={draft.countdownLabel} onChange={e=>change({...draft,countdownLabel:e.target.value})}/></label>
- <label>倒计时目标日（选填）<input type="date" value={draft.countdownDate} onChange={e=>change({...draft,countdownDate:e.target.value})}/></label>
+ <div className="grid gap-1.5 content-start" role="group" aria-label="倒计时目标日"><strong>倒计时目标日（选填）</strong><PixelDatePicker clearable placeholder="未设置" value={draft.countdownDate} onChange={next=>{dirty.current=true;change({...draft,countdownDate:next})}}/></div>
  </section>
  <section className="admin-box settings-card wide-card">
   <h2>关于页</h2>{field('aboutTitle','关于页标题')}
