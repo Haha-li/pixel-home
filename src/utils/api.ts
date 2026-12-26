@@ -41,7 +41,7 @@ export const deletePost=(t:string,id:string)=>send('posts/'+encodeURIComponent(i
 export const addShortcut=(t:string,data:ShortcutItem)=>send('shortcuts',t,{data})
 export const deleteShortcut=(t:string,id:number)=>send('shortcuts/'+id,t,{method:'DELETE'})
 export const likePost=(id:string):Promise<{likes:number}>=>send('posts/'+encodeURIComponent(id)+'/like')
-export const incrementCoins=():Promise<{coins:number}>=>send('coins')
+export const incrementCoins=(delta=1):Promise<{coins:number}>=>send('coins','',delta===1?{}:{data:{delta}})
 
 export const updateSettings=(token:string,data:SiteSettings)=>send('settings',token,{method:'PUT',data})
 

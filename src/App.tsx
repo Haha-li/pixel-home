@@ -2,6 +2,7 @@ import type {WeatherInfo} from './types'
 ﻿import {useState,useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import './index.css'
+import {PixelGame} from './components/PixelGame'
 import {TopHud} from './components/TopHud'
 import {HeroStage,Search} from './components/HeroStage'
 import {SidebarWidgets} from './components/SidebarWidgets'
@@ -56,6 +57,7 @@ function App(){
  const [now,tick]=useState(new Date()),[mode,change]=useStore<ThemeMode>('themeMode','auto',v=>Object.prototype.hasOwnProperty.call(labels,v))
  const [page,setPage]=useState<PageView>(adminRoute?'admin':'home'),[previous,remember]=useState<PageView>('home'),[post,select]=useState<BlogPost|null>(null)
  const [query,filter]=useState(''),[category,setCategory]=useState('全部')
+ const [bestScore,saveBest]=useStore('runnerBest',0 as number,validCount)
  const [localCoins,save]=useStore('coins',0 as number,validCount),[localLikes,vote]=useStore<Record<string,number>>('likes',{},v=>!!v&&typeof v==='object'&&!Array.isArray(v)&&Object.values(v).every(validCount))
  useEffect(()=>{const sync=()=>tick(new Date());const id=setInterval(sync,1000);document.addEventListener('visibilitychange',sync);return ()=>{clearInterval(id);document.removeEventListener('visibilitychange',sync)}},[])
  const [cloud,setCloud]=useState<Bootstrap|null|undefined>(readBootstrapCache),[error,fail]=useState('')
@@ -89,9 +91,9 @@ function App(){
  const coins=cloud?Math.max(cloud.coins,pending.coins?.target||0):localCoins
  const likes=cloud?Object.fromEntries(list.map(p=>[p.id,Math.max(p.likes||0,pending['post:'+p.id]?.target||0)])):localLikes
  // 各文章和金币独立结算。响应可能乱序，最后一次结算后只显示已确认值。
- async function increment(key:string,current:number,request:()=>Promise<(data:Bootstrap)=>Bootstrap>){
+ async function increment(key:string,{current,delta}:{current:number,delta:number},request:()=>Promise<(data:Bootstrap)=>Bootstrap>){
   setPending(old=>({...old,[key]:{
-   target:Math.max(old[key]?.target||0,current)+1,requests:(old[key]?.requests||0)+1
+   target:Math.max(old[key]?.target||0,current)+delta,requests:(old[key]?.requests||0)+1
   }}))
   let failed=false
   try{
@@ -102,15 +104,15 @@ function App(){
    setPending(old=>{
     const {[key]:entry,...rest}=old
     if(entry.requests===1)return rest
-    return {...rest,[key]:{requests:entry.requests-1,target:entry.target-Number(failed)}}
+    return {...rest,[key]:{requests:entry.requests-1,target:entry.target-(failed?delta:0)}}
    })
   }
  }
- function hit(){
-  playCoin()
-  if(!cloud)return save(coins+1)
-  void increment('coins',coins,async()=>{
-   const result=await incrementCoins()
+ function hit(){playCoin();addCoins(1)}
+ function addCoins(delta:number){
+  if(!cloud)return save(coins+delta)
+  void increment('coins',{current:coins,delta},async()=>{
+   const result=await incrementCoins(delta)
    return data=>applyCoins(data,result.coins)
   })
  }
@@ -119,7 +121,7 @@ function App(){
   const id=post.id
   playPowerUp()
   if(!cloud)return vote({...likes,[id]:count+1})
-  void increment('post:'+id,count,async()=>{
+  void increment('post:'+id,{current:count,delta:1},async()=>{
    const result=await likePost(id)
    return data=>applyPostLikes(data,id,result.likes)
   })
@@ -148,6 +150,7 @@ function App(){
  {(page==='about'||page==='projects')&&<ProjectsAndAbout posts={list} settings={settings} about={page==='about'}/>}
  {page==='admin'&&<AdminPanel backHome={()=>go('home')} settings={settings} saveLocalSettings={saveLocalSettings} data={cloud} refresh={refresh}/>}
  </div>
+ {page!=='admin'&&<PixelGame period={period} best={bestScore} onBest={saveBest} onEarnCoins={addCoins}/>}
  <GroundFooter showTop={page!=='admin'} brandName={settings.brandName}/></div>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

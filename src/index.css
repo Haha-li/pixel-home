@@ -337,3 +337,21 @@ body{font:15px/1.55 system-ui,sans-serif;color:#252035}button,a,select{cursor:po
  .brick-cluster span{animation:brick-float 1.25s ease-in-out infinite alternate}
 }
 @keyframes brick-float{to{transform:translateY(-6px)}}
+
+.game-fab{position:fixed;right:clamp(14px,3vw,32px);bottom:calc(72px + env(safe-area-inset-bottom));z-index:30;width:44px;height:44px;display:grid;place-items:center;border:3px solid #181626;border-radius:7px;background:#61edc1;box-shadow:inset 0 4px #acffe3,inset 0 -4px #21b89e,4px 4px #181626;color:#211c38}
+.game-fab:hover{transform:translateY(-3px)}
+.game-backdrop{margin:auto;width:min(94vw,800px,calc((100dvh - 130px)*2.28));max-height:96dvh;min-width:min(94vw,300px);padding:0;border:0;background:transparent;color:#fff7d7}
+.game-backdrop::backdrop{background:#110e2acd;backdrop-filter:blur(4px)}
+body:has(.game-backdrop[open]){overflow:hidden}
+.game-modal{border:4px solid #121125;border-radius:12px;padding:12px;background:#322b50;box-shadow:inset 0 4px #625682,inset 0 -5px #201b39;font:700 14px/1.5 monospace}
+.night .game-modal{background:#232643;box-shadow:inset 0 4px #464f75,inset 0 -5px #17162d}
+.game-hud{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;padding:2px 2px 12px}
+.game-hud strong{margin-right:auto;letter-spacing:2px;font-size:18px;color:#70f8d3;text-shadow:2px 2px #140f2d}
+.game-hud b{color:#ffda58}.game-hud button{border:2px solid #141029;background:#50466f;padding:3px 8px;border-radius:4px}
+.game-screen{position:relative;border:3px solid #100e22;overflow:hidden;border-radius:4px}
+.game-canvas{display:block;width:100%;height:auto;aspect-ratio:640/280;image-rendering:pixelated;touch-action:manipulation;cursor:pointer}
+.game-canvas:focus-visible{outline:3px solid #ffe96f;outline-offset:-3px}
+.game-prompt{position:absolute;top:39%;left:50%;transform:translate(-50%,-50%);padding:8px 16px;white-space:nowrap;text-align:center;color:#fff;background:#1e173be8;border:2px solid #fff5ca;box-shadow:4px 4px #17132d;pointer-events:none;font-size:clamp(12px,2vw,18px)}
+.game-prompt strong{display:block;color:#ffd65b;letter-spacing:3px;font-size:1.3em}.game-prompt button{pointer-events:auto;color:#251a37;background:#ffda58;padding:3px 14px;margin-top:5px}
+.game-modal p{text-align:center;margin:10px 0 3px;font:500 13px/1.6 system-ui;color:#e2def8}
+@media(max-width:560px){.game-modal{padding:7px;font-size:12px}.game-hud{gap:5px 9px}.game-hud strong{font-size:13px;letter-spacing:0}.game-modal p{font-size:11px}.game-prompt{padding:4px 9px}}

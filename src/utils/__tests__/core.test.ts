@@ -308,3 +308,55 @@ it.each([[800,600,[32,0,64,48]],[600,900,[48,0,32,48]],[1600,400,[0,8,128,32]],[
   expect(image.close).toHaveBeenCalledOnce()
  }finally{vi.unstubAllGlobals()}
 })
+
+import {onRequestPost as earn} from '../../../functions/api/coins'
+it('跑酷金币兼容单枚、批量和非法输入',async()=>{
+ const name='node:sqlite',{DatabaseSync}=await import(name),db=new DatabaseSync(':memory:')
+ db.exec("CREATE TABLE site_meta(key TEXT,value INTEGER); INSERT INTO site_meta VALUES('coins',0)")
+ const DB:PagesContext['env']['DB']={...imageDb(),prepare(sql){
+  let args:unknown[]=[]
+  return {...imageDb().prepare(sql),bind(...values){args=values;return this},first:async()=>db.prepare(sql).get(...args)}
+ }}
+ const post=(body?:string)=>earn({env:{DB},params:{id:''},request:new Request('https://example.org/api/coins',{method:'POST',body})})
+ try{
+  expect(await (await post()).json()).toEqual({coins:1})
+  for(const raw of ['{','null','{}','{"delta":0}','{"delta":101}','{"delta":1.5}'])expect((await post(raw)).status).toBe(400)
+  expect(await (await post('{"delta":5}')).json()).toEqual({coins:6})
+ }finally{db.close()}
+})
+
+import {createRunner,jumpRunner,stepRunner,GROUND_Y,PLAYER_H,PLAYER_X} from '../runner'
+it('跑酷二段跳、落地和时间步长上限',()=>{
+ const s=createRunner()
+ expect(jumpRunner(s)).toBe(true)
+ stepRunner(s,1)
+ expect(s.distance).toBeLessThan(12)
+ expect(jumpRunner(s)).toBe(true)
+ expect(jumpRunner(s)).toBe(false)
+ for(let i=0;i<50;i++)stepRunner(s,0.016)
+ expect(s.player.jumps).toBe(0)
+ expect(s.player.y).toBe(GROUND_Y-PLAYER_H)
+})
+it('跑酷顶砖只给一次金币，踩砖重置跳跃',()=>{
+ const s=createRunner(),block={id:0,x:PLAYER_X,y:140,w:32,h:32,hit:false,bump:0}
+ s.blocks=[block];jumpRunner(s)
+ s.player.y=174
+ expect(stepRunner(s,0.01).block).toBe(true)
+ expect([s.coins,s.score,s.player.y]).toEqual([1,10,172])
+ jumpRunner(s);stepRunner(s,0.01)
+ expect(s.coins).toBe(1)
+ s.player.y=109;s.player.vy=150
+ stepRunner(s,0.01)
+ expect([s.player.y,s.player.jumps]).toEqual([110,0])
+})
+it('跑酷拾取一次、撞管后停止结算',()=>{
+ const s=createRunner();s.status='running'
+ s.pickups=[{id:0,x:100,y:220,taken:false}]
+ expect(stepRunner(s,0.01).coin).toBe(true)
+ expect([s.coins,s.score]).toEqual([1,5])
+ s.pipes=[{id:1,x:100,w:36,h:42}]
+ expect(stepRunner(s,0.01).over).toBe(true)
+ expect(s.status).toBe('over')
+ expect(stepRunner(s,0.01)).toEqual({coin:false,block:false,over:false})
+ expect(jumpRunner(s)).toBe(false)
+})
