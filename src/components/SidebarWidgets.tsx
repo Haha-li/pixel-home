@@ -15,11 +15,14 @@ export function Stats({settings,posts}:{posts:BlogPost[],settings:SiteSettings})
  <div className="heat" aria-label="最近 84 天发文情况">
  {buildActivityGrid(posts).map(cell=>{
    const label=cell.date+' · '+(cell.count?'发布 '+cell.count+' 篇':'无发文')
-   return <i key={cell.date} title={label} style={{opacity:intensity[cell.level]}}/>
+   return <i key={cell.date} role="img" aria-label={label} data-tip={label} style={{opacity:intensity[cell.level]}}/>
  })}
  </div>
  <div className="heat-legend"><span>最近 84 天发文</span><span>少</span>
-  {intensity.map((opacity,i)=><i key={i} style={{opacity}} title={i===4?'4 篇及以上':i+' 篇'}/>)}<span>多</span>
+  {intensity.map((opacity,i)=>{
+   const label=i===4?'4 篇及以上':i+' 篇'
+   return <i key={i} role="img" style={{opacity}} aria-label={label} data-tip={label}/>
+  })}<span>多</span>
  </div></div>}
 export function SidebarWidgets(p:{posts:BlogPost[],settings:SiteSettings,categories:string[],openAll:()=>void,category:string,choose:(s:string)=>void,now:Date}) {
  const {pipes,hasMore}=slicePipeCategories(p.categories)

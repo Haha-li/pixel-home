@@ -2,6 +2,7 @@ import type {WeatherInfo} from './types'
 ﻿import {useState,useEffect,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import './index.css'
+import {PixelTooltip} from './components/PixelTooltip'
 import {askConfirm,ConfirmHost} from './components/PixelConfirm'
 import {PixelGame} from './components/PixelGame'
 import {TopHud} from './components/TopHud'
@@ -147,6 +148,7 @@ function App(){
  const sidebar=<SidebarWidgets posts={list} settings={settings} categories={categories} openAll={()=>go('blog')} now={now} category={category} choose={choose}/>
  return <div className={'world '+period}>
  <ConfirmHost/>
+ <PixelTooltip/>
  <FloatingBricks full={page!=='home'}/>
  <TopHud settings={settings} page={page} go={go} period={period} mode={mode} change={change} coins={coins}/>
  <div key={page==='post'?'post-'+post?.id:page} className="page-enter">

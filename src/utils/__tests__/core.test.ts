@@ -431,3 +431,8 @@ it('像素确认框在未挂载、替换、取消和卸载时不执行危险操�
   const last=askConfirm('离开');disconnect();expect(await last).toBe(false)
  }finally{disconnect()}
 })
+
+import {placeTooltip} from '../../components/PixelTooltip'
+it.each([[140,100,90,62],[300,100,192,62],[0,100,8,62],[140,4,90,32]])('悬浮提示在 %i,%i 自动避开视口边缘',(left,top,x,y)=>{
+ expect(placeTooltip({left,top,width:20,height:20},{width:120,height:30},{width:320,height:200})).toEqual({left:x,top:y})
+})

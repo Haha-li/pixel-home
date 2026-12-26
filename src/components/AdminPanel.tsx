@@ -226,8 +226,8 @@ function SettingsForm({dirtyRef:dirty,settings,submit,busy,notify,uploadImage}:F
  <label>简介<input maxLength={600} value={p.summary} onChange={e=>project(i,{summary:e.target.value})}/></label>
  <label>外链（选填）<input type="url" maxLength={2048} value={p.url} onChange={e=>project(i,{url:e.target.value})}/></label>
    <div className="friend-covers" role="group" aria-label="选择友链封面">
-    {COVER_IDS.map(id=><button type="button" key={id} disabled={coverBusy===i} title={COVER_LABELS[id]} aria-label={COVER_LABELS[id]} aria-pressed={id===p.cover} onClick={()=>project(i,{cover:id})}><Cover id={id}/></button>)}
-    {customCovers[i].map((id,k)=><button type="button" key={id} disabled={coverBusy===i} title={`自定义像素封面 ${k+1}`} aria-label={`自定义像素封面 ${k+1}`} aria-pressed={id===p.cover} onClick={()=>project(i,{cover:id})}><Cover id={id}/></button>)}
+    {COVER_IDS.map(id=><button type="button" key={id} disabled={coverBusy===i} data-tip={COVER_LABELS[id]} aria-label={COVER_LABELS[id]} aria-pressed={id===p.cover} onClick={()=>project(i,{cover:id})}><Cover id={id}/></button>)}
+    {customCovers[i].map((id,k)=><button type="button" key={id} disabled={coverBusy===i} data-tip={`自定义像素封面 ${k+1}`} aria-label={`自定义像素封面 ${k+1}`} aria-pressed={id===p.cover} onClick={()=>project(i,{cover:id})}><Cover id={id}/></button>)}
    </div>
    {uploadImage&&<div className="flex flex-wrap items-center gap-3">
     <button type="button" disabled={coverBusy>=0} onClick={()=>{coverTarget.current=i;coverInput.current?.click()}}>{coverBusy===i?'生成中…':'上传生成像素封面'}</button>

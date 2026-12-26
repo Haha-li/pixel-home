@@ -101,7 +101,7 @@ function draw(c:Brush,s:RunnerState,period:ThemePeriod){
 }
 export function PixelGame(props:Props){
  const [open,setOpen]=useState(false)
- return open?<Arcade {...props} close={()=>setOpen(false)}/>:<button className="game-fab" title="HUHU RUN" aria-label="打开 HUHU RUN 像素跑酷" onClick={()=>setOpen(true)}>
+ return open?<Arcade {...props} close={()=>setOpen(false)}/>:<button className="game-fab" data-tip="HUHU RUN" aria-label="打开 HUHU RUN 像素跑酷" onClick={()=>setOpen(true)}>
   <svg aria-hidden="true" width="30" height="24" viewBox="0 0 20 16" shapeRendering="crispEdges"><path fill="currentColor" d="M3 2h14v2h2v4h1v6h-5v-2h-2v-2H7v2H5v2H0V8h1V4h2z"/><path fill="#fff5d2" d="M4 4h2v2h2v2H6v2H4V8H2V6h2z"/><path fill="#ffbd48" d="M12 7h2v2h-2zm3-3h2v2h-2z"/></svg>
  </button>
 }

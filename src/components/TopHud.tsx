@@ -25,7 +25,7 @@ export function TopHud(p:{settings:SiteSettings,go:(v:PageView)=>void,page:PageV
   <button className="brand" onClick={()=>go('home')}><Icon name="hero"/><span>{p.settings.brandName}</span></button>
   <div className="hud-actions flex items-center gap-3">
    <b className="flex items-center"><Icon name="coin" size={22}/><span className="coin-pop" key={p.coins}>×{p.coins}</span></b>
-   <button className="switch" title="自动 → 晴空 → 黄昏 → 星夜 → 自动" onClick={()=>p.change(nextThemeMode(p.mode))}>{p.mode==='auto'?'自动·':''}{labels[p.period]} ↻</button>
+   <button className="switch" data-tip="自动 → 晴空 → 黄昏 → 星夜 → 自动" onClick={()=>p.change(nextThemeMode(p.mode))}>{p.mode==='auto'?'自动·':''}{labels[p.period]} ↻</button>
    <button className="menu-toggle" ref={trigger} aria-expanded={menuOpen} aria-controls="site-nav" aria-label="导航菜单" onClick={()=>setOpen(!menuOpen)}>{menuOpen?'✕':'☰'}</button>
   </div>
   <nav id="site-nav" data-open={menuOpen}>{(Object.keys(pages) as (keyof typeof pages)[]).map(v=><button key={v} aria-pressed={v===p.page} onClick={()=>go(v)}>{pages[v]}</button>)}</nav>

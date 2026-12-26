@@ -370,3 +370,6 @@ body:has(.game-backdrop[open]){overflow:hidden}
 .pixel-confirm-actions button:hover{filter:brightness(.94)}.pixel-confirm-actions button:active{transform:translate(3px,3px);box-shadow:none}
 .night .pixel-confirm-box{background:#222644;color:#f5f2ff}.night .pixel-confirm-actions button:first-child{background:#41496e;color:#fff}
 .night .pixel-confirm-actions button:focus-visible{outline-color:#ffdc76}
+
+.pixel-tip{position:fixed;z-index:70;pointer-events:none;width:max-content;max-width:min(280px,calc(100vw - 16px));overflow-wrap:anywhere;padding:6px 10px;background:#fff8e5;color:#252035;border:2px solid #181818;border-radius:5px;box-shadow:3px 3px #181818;font:700 12px/1.4 monospace,system-ui}
+.night .pixel-tip{background:#1e2340;color:#fff7d7;border-color:#ffda58;box-shadow:3px 3px #0c0f22}
