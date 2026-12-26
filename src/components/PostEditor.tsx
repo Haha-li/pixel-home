@@ -131,7 +131,10 @@ function Writer({post,categories,changed,submit,busy,notify,uploadImage}:WriterP
      {COVER_IDS.map(id=><button type="button" className="thumb" key={id} aria-pressed={id===cover} onClick={()=>{setCover(id);changed()}}><Cover id={id}/>{COVER_LABELS[id]}</button>)}
      {customCovers.map((id,i)=><button type="button" className="thumb" key={id} aria-pressed={id===cover} onClick={()=>{setCover(id);changed()}}><Cover id={id}/>{customCovers.length>1?`自定义 ${i+1}`:'自定义像素'}</button>)}
     </div>
-    <button type="button" className="mt-3" onClick={()=>coverRef.current?.click()}>{generatingCover?'生成中…':'上传生成像素封面'}</button>
+    <div className="flex flex-wrap items-center gap-3 mt-3">
+     <button type="button" onClick={()=>coverRef.current?.click()}>{generatingCover?'生成中…':'上传生成像素封面'}</button>
+     <small>建议 8:3 横图，其他比例会自动融合背景</small>
+    </div>
     <input ref={coverRef} hidden type="file" accept="image/*" onChange={e=>{
      const file=e.target.files?.[0];e.target.value=''
      if(file)void handleCoverFile(file)

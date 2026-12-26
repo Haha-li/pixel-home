@@ -34,7 +34,7 @@ body{font:15px/1.55 system-ui,sans-serif;color:#252035}button,a,select{cursor:po
 .writer input,.writer textarea{display:block;width:100%;margin-top:6px}
 .writer .headline{font-size:clamp(20px,2.4vw,32px);font-weight:800;border:0;border-bottom:2px dashed #cabfa2;background:transparent}
 .writer label,.writer legend,.writer summary{font-weight:700;font-size:14px}
-.pixel-cover{display:block;object-fit:contain;image-rendering:pixelated;background:#252957}
+.pixel-cover{display:block;object-fit:cover;image-rendering:pixelated}
 .writer summary{cursor:pointer}.writer fieldset{min-width:0}.writer legend{margin-bottom:6px}
 .writer .thumb{padding:0 0 4px;overflow:hidden;font-size:13px}.thumb .cover{height:62px;margin-bottom:4px;border-bottom-width:2px}
 .thumb[aria-pressed=true]{outline:3px solid #ffbe32;box-shadow:3px 3px #221a30}

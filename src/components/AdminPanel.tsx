@@ -214,7 +214,10 @@ function SettingsForm({settings,submit,busy,notify,uploadImage}:Feedback & {uplo
     {COVER_IDS.map(id=><button type="button" key={id} disabled={coverBusy===i} title={COVER_LABELS[id]} aria-label={COVER_LABELS[id]} aria-pressed={id===p.cover} onClick={()=>project(i,{cover:id})}><Cover id={id}/></button>)}
     {customCovers[i].map((id,k)=><button type="button" key={id} disabled={coverBusy===i} title={`自定义像素封面 ${k+1}`} aria-label={`自定义像素封面 ${k+1}`} aria-pressed={id===p.cover} onClick={()=>project(i,{cover:id})}><Cover id={id}/></button>)}
    </div>
-   {uploadImage&&<button type="button" disabled={coverBusy>=0} onClick={()=>{coverTarget.current=i;coverInput.current?.click()}}>{coverBusy===i?'生成中…':'上传生成像素封面'}</button>}
+   {uploadImage&&<div className="flex flex-wrap items-center gap-3">
+    <button type="button" disabled={coverBusy>=0} onClick={()=>{coverTarget.current=i;coverInput.current?.click()}}>{coverBusy===i?'生成中…':'上传生成像素封面'}</button>
+    <small>建议 8:3 横图，其他比例会自动融合背景</small>
+   </div>}
    <button className="danger" type="button" disabled={coverBusy>=0} onClick={()=>{setCustomCovers(list=>list.filter((_,j)=>i!==j));change({...draft,projects:draft.projects.filter((_,j)=>i!==j)})}}>移除友链</button>
   </fieldset>)}
   <div className="col-span-full"><button type="button" disabled={draft.projects.length>=100} onClick={()=>{setCustomCovers(list=>[...list,[]]);change({...draft,projects:[...draft.projects,{title:'',summary:'',cover:'cave',url:''}]})}}>＋ 添加友链</button></div>

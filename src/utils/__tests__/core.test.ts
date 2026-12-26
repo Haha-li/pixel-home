@@ -258,7 +258,7 @@ it('清理未用图片保护已保存引用、近期上传和未授权访问',as
 })
 
 import {isValidCover,type CoverId} from '../../types'
-import {pixelateRgba,generatePixelCover} from '../image'
+import {fillEdges,pixelateRgba,generatePixelCover} from '../image'
 it.each(['/api/images/abc12345','/api/images/../x','javascript:alert(1)','https://example.com/a.png','/api/images/x'])('像素封面校验 %s',value=>{
  const valid=value==='/api/images/abc12345',cover=value as CoverId
  expect(isValidCover(value)).toBe(valid)
@@ -272,25 +272,39 @@ it('像素封面渲染站内图片',()=>{
  expect(html).toContain('<img class="cover pixel-cover"')
  expect(html).toContain('src="/api/images/abc12345"')
 })
-it('像素封面有序抖动、六级色阶与不透明背景',()=>{
+it('像素封面有序抖动、八级色阶与不透明背景',()=>{
  const data=new Uint8ClampedArray(64).fill(127)
  pixelateRgba(data,4,4)
- expect(new Set(data)).toEqual(new Set([102,153,255]))
- data.forEach((v,i)=>expect(i%4===3?v:v%51).toBe(i%4===3?255:0))
+ expect(new Set(data)).toEqual(new Set([109,146,255]))
+ data.forEach((v,i)=>expect(i%4===3?[255]:[0,36,73,109,146,182,219,255]).toContain(v))
+})
+it('像素封面左右延展红色边缘且不改变主体',()=>{
+ const data=new Uint8ClampedArray(5*3*4),red=[255,0,0,255]
+ for(const i of [1,2,3,6,8,11,12,13])data.set(red,i*4)
+ data.set([0,255,0,255],28)
+ fillEdges(data,{width:5,height:3},{x:1,y:0,w:3,h:3})
+ for(let i=0;i<15;i++)expect([...data.slice(i*4,i*4+4)]).toEqual(i===7?[0,255,0,255]:red)
+})
+it('像素封面上下融合各自边缘均色',()=>{
+ const data=new Uint8ClampedArray(32)
+ data.set([0,0,0,255,200,0,0,255,0,100,0,255,0,0,0,255],8)
+ fillEdges(data,{width:2,height:4},{x:0,y:1,w:2,h:2})
+ expect([...data.slice(0,8)]).toEqual([50,0,0,255,150,0,0,255])
+ expect([...data.slice(-8)]).toEqual([0,75,0,255,0,25,0,255])
 })
 it('像素封面拒绝空文件',async()=>{await expect(generatePixelCover(new Blob())).rejects.toThrow('图片内容为空')})
 
 import {vi} from 'vitest'
-it.each([[800,600,40,30],[600,900,20,30],[1600,400,80,20]])('像素封面完整缩放 %i×%i',async(w,h,width,height)=>{
+it.each([[800,600,[32,0,64,48]],[600,900,[48,0,32,48]],[1600,400,[0,8,128,32]],[800,300,[0,0,128,48]]] as const)('像素封面完整缩放 %i×%i',async(w,h,box)=>{
  const image={width:w,height:h,close:vi.fn()},drawImage=vi.fn()
  vi.stubGlobal('createImageBitmap',async()=>image)
  vi.stubGlobal('document',{createElement:()=>({
-  getContext(){return {canvas:this,drawImage,fillRect:vi.fn(),putImageData:vi.fn(),getImageData:()=>({data:new Uint8ClampedArray(width*height*4)})}},
+  getContext(){return {canvas:this,drawImage,fillRect:vi.fn(),putImageData:vi.fn(),getImageData:()=>({data:new Uint8ClampedArray(128*48*4)})}},
   toBlob(done:(blob:Blob)=>void){done(new Blob([png],{type:'image/png'}))}
  })})
  try{
   await generatePixelCover(new Blob([png]))
-  expect(drawImage.mock.calls.map(call=>call.slice(1))).toEqual([[0,0,width,height],[0,0,width*6,height*6]])
+  expect(drawImage.mock.calls.map(call=>call.slice(1))).toEqual([box,[0,0,512,192]])
   expect(image.close).toHaveBeenCalledOnce()
  }finally{vi.unstubAllGlobals()}
 })
