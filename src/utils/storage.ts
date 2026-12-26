@@ -1,4 +1,14 @@
-﻿import {useState} from 'react'
+﻿import {useEffect,useState} from 'react'
+export function useUnsavedGuard(dirty:{current:boolean}){
+ useEffect(()=>{
+  function warn(e:BeforeUnloadEvent){
+   if(!dirty.current)return
+   e.preventDefault();e.returnValue=''
+  }
+  window.addEventListener('beforeunload',warn)
+  return ()=>window.removeEventListener('beforeunload',warn)
+ },[dirty])
+}
 import type {ShortcutItem} from '../types'
 export function isHttpUrl(url:string){
  if(!/^https?:\/\//i.test(url))return false

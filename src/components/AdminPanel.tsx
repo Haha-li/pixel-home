@@ -1,4 +1,5 @@
 import {COVER_IDS,COVER_LABELS,isCustomCover} from '../types'
+import {useUnsavedGuard} from '../utils/storage'
 import {generatePixelCover} from '../utils/image'
 ﻿import {useEffect,useRef,useState} from 'react'
 import {defaultSettings,textLimits,validateSettingsInput} from '../data/defaults'
@@ -72,7 +73,7 @@ export function AdminPanel({data,refresh,settings,saveLocalSettings,backHome}:{b
  {!data&&<p className="mb-4 text-sm text-stone-600">离线预览 · 当前修改仅保存在本机浏览器</p>}
   {section==='settings'||!data?<SettingsForm uploadImage={data?file=>api.uploadImage(token,file):undefined} busy={busy} notify={notify} settings={settings} submit={value=>{
   if(data)return save(()=>api.updateSettings(token,value))
-  saveLocalSettings(value);notify('本地设置已应用','ok')
+  saveLocalSettings(value);notify('本地设置已应用','ok');return true
  }}/>:section==='links'?<LinksManager links={data.shortcuts} busy={busy}
    reorder={ids=>save(()=>api.reorderShortcuts(token,ids),undefined,'排序')}
    add={(item,form)=>save(()=>api.addShortcut(token,item),form,'添加')}
@@ -138,7 +139,9 @@ function LinksManager({links,busy,add,remove,reorder}:LinksProps){
  </div>
 }
 
-function SettingsForm({settings,submit,busy,notify,uploadImage}:Feedback & {uploadImage?:(blob:Blob)=>Promise<{id:string,url:string}>,settings:SiteSettings,submit:(s:SiteSettings)=>void}){
+function SettingsForm({settings,submit,busy,notify,uploadImage}:Feedback & {uploadImage?:(blob:Blob)=>Promise<{id:string,url:string}>,settings:SiteSettings,submit:(s:SiteSettings)=>Promise<boolean>|boolean}){
+ const dirty=useRef(false)
+ useUnsavedGuard(dirty)
  const [customCovers,setCustomCovers]=useState<CoverId[][]>(()=>settings.projects.map(p=>isCustomCover(p.cover)?[p.cover]:[]))
  const [coverBusy,setCoverBusy]=useState(-1),coverTarget=useRef(-1),coverInput=useRef<HTMLInputElement>(null)
  async function uploadCover(file:File){
@@ -161,15 +164,16 @@ function SettingsForm({settings,submit,busy,notify,uploadImage}:Feedback & {uplo
   return <label className="grid gap-1">{label}<input required maxLength={textLimits[key]} value={draft[key]} onChange={e=>change({...draft,[key]:e.target.value})}/></label>
  }
  function project(i:number,patch:Partial<SiteSettings['projects'][number]>){
+  dirty.current=true
   // 上传期间允许编辑其他字段，完成时合并到最新草稿。
   change(current=>({...current,projects:current.projects.map((p,j)=>j===i?{...p,...patch}:p)}))
  }
- return <form className="settings-studio" onSubmit={e=>{
+ return <form className="settings-studio" onChange={()=>{dirty.current=true}} onSubmit={async e=>{
   e.preventDefault()
   if(coverBusy>=0)return notify('请等封面生成完成再保存','err')
   const value={...draft,skills:tags}
   if(!validateSettingsInput(value))return notify('请核对必填项、技能标签（最多 32 个，每个 40 字）及友链网址（HTTP 或 HTTPS）。','err')
-  submit(value)
+  if(await submit(value))dirty.current=false
  }}>
  <section className="admin-box settings-card">
   <h2>基础与导航</h2>{field('pageTitle','浏览器标签页标题')}{field('brandName','左上角品牌名')}
@@ -218,11 +222,11 @@ function SettingsForm({settings,submit,busy,notify,uploadImage}:Feedback & {uplo
     <button type="button" disabled={coverBusy>=0} onClick={()=>{coverTarget.current=i;coverInput.current?.click()}}>{coverBusy===i?'生成中…':'上传生成像素封面'}</button>
     <small>建议 8:3 横图，其他比例会自动融合背景</small>
    </div>}
-   <button className="danger" type="button" disabled={coverBusy>=0} onClick={()=>{setCustomCovers(list=>list.filter((_,j)=>i!==j));change({...draft,projects:draft.projects.filter((_,j)=>i!==j)})}}>移除友链</button>
+   <button className="danger" type="button" disabled={coverBusy>=0} onClick={()=>{dirty.current=true;setCustomCovers(list=>list.filter((_,j)=>i!==j));change({...draft,projects:draft.projects.filter((_,j)=>i!==j)})}}>移除友链</button>
   </fieldset>)}
-  <div className="col-span-full"><button type="button" disabled={draft.projects.length>=100} onClick={()=>{setCustomCovers(list=>[...list,[]]);change({...draft,projects:[...draft.projects,{title:'',summary:'',cover:'cave',url:''}]})}}>＋ 添加友链</button></div>
+  <div className="col-span-full"><button type="button" disabled={draft.projects.length>=100} onClick={()=>{dirty.current=true;setCustomCovers(list=>[...list,[]]);change({...draft,projects:[...draft.projects,{title:'',summary:'',cover:'cave',url:''}]})}}>＋ 添加友链</button></div>
  </section>
  <div className="settings-bar">
- <button type="button" disabled={coverBusy>=0} onClick={()=>{if(confirm('将表单恢复为默认值？保存后生效。')){setCustomCovers([]);change(defaultSettings);setSkills(defaultSettings.skills.join('，'));notify('已恢复默认值，保存后生效')}}}>恢复默认</button>
+ <button type="button" disabled={coverBusy>=0} onClick={()=>{if(confirm('将表单恢复为默认值？保存后生效。')){dirty.current=true;setCustomCovers([]);change(defaultSettings);setSkills(defaultSettings.skills.join('，'));notify('已恢复默认值，保存后生效')}}}>恢复默认</button>
  <button className="gold">{busy||'保存设置 ↗'}</button></div></form>
 }

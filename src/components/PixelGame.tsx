@@ -1,6 +1,6 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import type {ThemePeriod} from '../types'
-import {createRunner,jumpRunner,stepRunner,GAME_W,GAME_H,GROUND_Y,PLAYER_X,type RunnerState} from '../utils/runner'
+import {createRunner,jumpRunner,stepRunner,togglePause,GAME_W,GAME_H,GROUND_Y,PLAYER_X,type RunnerState} from '../utils/runner'
 import {enabled,toggleSound,playJump,playCoin,playPowerUp,playPipe} from '../utils/sound'
 
 type Props={period:ThemePeriod,best:number,onBest:(score:number)=>void,onEarnCoins:(delta:number)=>void}
@@ -70,8 +70,30 @@ function hero(c:Brush,p:RunnerState['player']){
  paint(c,'#ffd69a')([5,6,8,4]);paint(c,'#272338')([7,6,1,2]);dark([11,6,1,2])
  paint(c,'#33cfc4')([3,10,9,2]);c.restore()
 }
+function enemies(c:Brush,s:RunnerState){
+ for(const e of s.enemies){
+  const step=Math.sin(s.distance/16)>0?2:-2
+  c.save();c.translate(Math.round(e.x),e.y)
+  if(e.dead){c.translate(0,e.h*0.75);c.scale(1,0.25)}
+  if(e.kind==='bird')bird(c,step)
+  else mushroom(c,step)
+  c.restore()
+ }
+}
+function mushroom(c:Brush,step:number){
+ const dark=paint(c,ink),cap=paint(c,'#994659'),spots=paint(c,'#ffd28c')
+ dark([4-step,18,7,6]);dark([15+step,18,7,6]);dark([3,6,20,15]);dark([0,7,26,6])
+ cap([2,6,22,5]);cap([5,3,16,5]);cap([8,0,10,5]);spots([7,4,4,3]);spots([15,2,3,3]);spots([19,7,3,2])
+ paint(c,'#5ad9ac')([5,18,16,2]);paint(c,'white')([6,12,4,4]);paint(c,'white')([15,12,4,4])
+ dark([8,12,2,2]);dark([15,12,2,2])
+}
+function bird(c:Brush,step:number){
+ const blue=paint(c,'#3654cc'),white=paint(c,'#e1fcff')
+ paint(c,ink)([4,6,20,12]);blue([5,4,12,10]);blue([18,8,10,5]);white([7,14,13,4]);paint(c,ink)([7,7,3,4])
+ paint(c,'#ffc14b')([0,10,7,4]);blue([14,6+step*2,10,8]);white([18,4+step*2,8,4])
+}
 function draw(c:Brush,s:RunnerState,period:ThemePeriod){
- landscape(c,s.distance,period);obstacles(c,s);hero(c,s.player)
+ landscape(c,s.distance,period);obstacles(c,s);enemies(c,s);hero(c,s.player)
  for(const p of s.particles){
   if(!p.text){paint(c,p.color)([p.x,p.y,4,4]);continue}
   c.font='bold 18px monospace';c.fillStyle=ink;c.fillText(p.text,p.x+1,p.y+2);c.fillStyle=p.color;c.fillText(p.text,p.x,p.y)
@@ -87,6 +109,7 @@ function Arcade(props:Props & {close:()=>void}){
  const dialog=useRef<HTMLDialogElement>(null),canvas=useRef<HTMLCanvasElement>(null)
  const [game]=useState(createRunner),[sound,setSound]=useState(enabled)
  const [hud,show]=useState({score:0,coins:0,status:game.status})
+ const initialBestRef=useRef(props.best),recordAt=useRef(0),overAt=useRef(0)
  const syncedCoinsRef=useRef(0),latest=useRef(props)
  useLayoutEffect(()=>{latest.current=props})
  // 每次只结算未同步部分；长局提前按接口上限分批提交。
@@ -96,7 +119,18 @@ function Arcade(props:Props & {close:()=>void}){
   if(game.score>latest.current.best)latest.current.onBest(game.score)
  }
  function jump(){if(jumpRunner(game))playJump()}
+ function pause(){
+  if(!togglePause(game))return
+  show({score:game.score,coins:game.coins,status:game.status})
+  canvas.current?.focus({preventScroll:true})
+ }
+ function action(){
+  if(game.status==='paused')return pause()
+  if(game.status!=='over')return jump()
+  if(performance.now()-overAt.current>=300)restart()
+ }
  function restart(){
+  initialBestRef.current=Math.max(game.score,latest.current.best);recordAt.current=0
   settle();Object.assign(game,createRunner());syncedCoinsRef.current=0
   canvas.current?.focus();jump()
  }
@@ -108,38 +142,64 @@ function Arcade(props:Props & {close:()=>void}){
   const ctx=screen.getContext('2d')
   if(!ctx)throw Error('浏览器无法启动像素画布')
   let frame=0,last=performance.now(),score=-1,coins=-1,status=''
+  function autoPause(){
+   if(game.status!=='running')return
+   togglePause(game);show({score:game.score,coins:game.coins,status:game.status})
+  }
+  function visibility(){if(document.hidden)autoPause()}
+  document.addEventListener('visibilitychange',visibility)
+  window.addEventListener('blur',autoPause)
+  function record(now:number){
+   if(!initialBestRef.current||game.score<=initialBestRef.current)return
+   if(!recordAt.current){recordAt.current=now;playPowerUp()}
+   const elapsed=now-recordAt.current
+   if(elapsed>=1800)return
+   const brush=ctx!
+   brush.save();brush.font='bold 22px monospace';brush.textAlign='center'
+   brush.lineWidth=5;brush.strokeStyle=ink;brush.fillStyle='#ffdd54'
+   const y=34+Math.round(10*Math.exp(-elapsed/200))
+   brush.strokeText('NEW BEST!',GAME_W/2,y);brush.fillText('NEW BEST!',GAME_W/2,y);brush.restore()
+  }
   function tick(now:number){
    const events=stepRunner(game,(now-last)/1000);last=now
-   if(events.block)playPowerUp()
+   if(events.block||events.stomp)playPowerUp()
    if(events.coin)playCoin()
-   if(events.over)playPipe()
+   if(events.over){overAt.current=performance.now();playPipe()}
    if(events.over||game.coins-syncedCoinsRef.current>=100)settle()
    if(score!==game.score||coins!==game.coins||status!==game.status){
     score=game.score;coins=game.coins;status=game.status;show({score,coins,status:game.status})
    }
-   draw(ctx!,game,latest.current.period)
+   draw(ctx!,game,latest.current.period);record(now)
    frame=requestAnimationFrame(tick)
   }
   frame=requestAnimationFrame(tick)
-  return ()=>{cancelAnimationFrame(frame);modal.close()}
+  return ()=>{
+   document.removeEventListener('visibilitychange',visibility)
+   window.removeEventListener('blur',autoPause)
+   cancelAnimationFrame(frame);modal.close()
+  }
  },[game])
- return <dialog ref={dialog} className="game-backdrop" aria-modal="true" aria-label="HUHU RUN 像素跑酷" onCancel={e=>{e.preventDefault();close()}} onKeyDown={e=>{
+ return <dialog ref={dialog} className="game-backdrop" aria-modal="true" aria-label="HUHU RUN 像素跑酷" onPointerDown={e=>{if(e.target===dialog.current)close()}} onCancel={e=>{e.preventDefault();close()}} onKeyDown={e=>{
+  if(e.repeat){if(e.code==='Space'||e.code==='ArrowUp')e.preventDefault();return}
+  if(e.code==='KeyP')return pause()
   if(e.code==='KeyR'&&game.status==='over'){restart();return}
   if(!['Space','ArrowUp','KeyW'].includes(e.code))return
   if(e.code==='Space'&&e.target instanceof HTMLButtonElement)return
-  e.preventDefault();if(!e.repeat)jump()
+  e.preventDefault();action()
  }}>
   <div className="game-modal">
    <div className="game-hud"><strong>HUHU RUN</strong><span>分数 {hud.score}</span><b>金币 ×{hud.coins}</b><span>最高 {Math.max(hud.score,props.best)}</span>
+    <button disabled={hud.status==='idle'||hud.status==='over'} onClick={pause}>{hud.status==='paused'?'继续':'暂停'} · P</button>
     <button aria-pressed={sound} onClick={()=>{setSound(toggleSound());canvas.current?.focus()}}>音效 {sound?'开':'关'}</button>
     <button aria-label="关闭游戏" onClick={close}>×</button>
    </div>
    <div className="game-screen">
-    <canvas ref={canvas} width={GAME_W} height={GAME_H} className="game-canvas" tabIndex={0} aria-label="HUHU RUN 像素跑酷，按空格跳跃，再按一次二段跳" onPointerDown={e=>{if(e.button===0)jump()}}/>
+    <canvas ref={canvas} width={GAME_W} height={GAME_H} className="game-canvas" tabIndex={0} aria-label="HUHU RUN 像素跑酷，按空格跳跃，再按一次二段跳" onPointerDown={e=>{if(e.button===0)action()}}/>
     {hud.status==='idle'&&<div className="game-prompt"><strong>HUHU RUN</strong>点击或按空格出发</div>}
-    {hud.status==='over'&&<div className="game-prompt"><strong>本局 {hud.score} 分</strong><button onClick={restart}>再来一局 · R</button></div>}
+    {hud.status==='paused'&&<div className="game-prompt"><strong>已暂停</strong>按 P / 空格 / 点击继续</div>}
+    {hud.status==='over'&&<div className="game-prompt"><strong>{hud.score>initialBestRef.current?'★ 新纪录！':''}本局 {hud.score} 分</strong><button onClick={action}>再来一局 · 空格 / R</button></div>}
    </div>
-   <p>空格 / ↑ / W / 点击画面跳跃，连按可二段跳 · 躲开水管，顶 ? 砖、吃金币计入主页</p>
+   <p>空格 / ↑ / W / 点击画面跳跃，连按可二段跳 · 躲开水管，踩怪 +20 分 · 顶 ? 砖、吃金币计入主页</p>
   </div>
  </dialog>
 }

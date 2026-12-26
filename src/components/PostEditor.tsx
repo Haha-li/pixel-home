@@ -1,6 +1,7 @@
 import {COVER_IDS,COVER_LABELS,isCustomCover} from '../types'
 ﻿import {useEffect,useRef,useState} from 'react'
 import type {BlogPost,CoverId} from '../types'
+import {useUnsavedGuard} from '../utils/storage'
 import type {Draft} from '../utils/api'
 import {ALLOWED_IMAGE_TYPES,generatePixelCover,prepareImageForUpload} from '../utils/image'
 import {getCategories} from '../data/posts'
@@ -15,6 +16,7 @@ type Props=EditorProps & {posts:BlogPost[],publish:(draft:Draft,id?:string)=>Pro
 export function PostEditor({posts,publish,remove,busy,notify,uploadImage}:Props){
  const [active,setActive]=useState<BlogPost>(),[version,reset]=useState(0)
  const dirty=useRef(false)
+ useUnsavedGuard(dirty)
  function switchTo(post?:BlogPost){
   if(dirty.current&&!confirm('放弃尚未保存的文章修改？'))return
   dirty.current=false;setActive(post);reset(v=>v+1)

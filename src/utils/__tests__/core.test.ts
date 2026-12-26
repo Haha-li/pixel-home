@@ -357,6 +357,57 @@ it('跑酷拾取一次、撞管后停止结算',()=>{
  s.pipes=[{id:1,x:100,w:36,h:42}]
  expect(stepRunner(s,0.01).over).toBe(true)
  expect(s.status).toBe('over')
- expect(stepRunner(s,0.01)).toEqual({coin:false,block:false,over:false})
+ expect(stepRunner(s,0.01)).toEqual({coin:false,block:false,stomp:false,over:false})
  expect(jumpRunner(s)).toBe(false)
+})
+
+import {togglePause} from '../runner'
+it('暂停不推进跑酷物理或消耗跳跃',()=>{
+ const s=createRunner();expect(togglePause(s)).toBe(false)
+ jumpRunner(s);expect(togglePause(s)).toBe(true)
+ const before=structuredClone(s)
+ expect(jumpRunner(s)).toBe(false);stepRunner(s,0.05);expect(s).toEqual(before)
+ expect(togglePause(s)).toBe(true);stepRunner(s,0.02);expect(s.distance).toBeGreaterThan(0)
+})
+it.each(['goomba','bird'] as const)('踩头弹起并回收 %s',kind=>{
+ const s=createRunner(),y=kind==='bird'?145:212
+ s.status='running';s.player={y:y-PLAYER_H-1,vy:250,jumps:2,step:0}
+ s.enemies=[{id:1,x:96,y,w:26,h:24,vx:-55,kind,dead:0}]
+ expect(stepRunner(s,0.01).stomp).toBe(true)
+ expect([s.score,s.player.vy,s.player.jumps]).toEqual([20,-380,1])
+ expect(s.particles.some(p=>p.text==='+20')).toBe(true)
+ for(let i=0;i<20;i++)stepRunner(s,0.016)
+ expect(s.enemies).toHaveLength(0)
+})
+it('跑酷侧撞小怪结束',()=>{
+ const s=createRunner();s.status='running'
+ s.enemies=[{id:1,x:98,y:212,w:26,h:24,vx:-55,kind:'goomba',dead:0}]
+ expect(stepRunner(s,0.01).over).toBe(true);expect(togglePause(s)).toBe(false)
+})
+it('跑酷长局生成两种怪物和多层砖，数量有界',()=>{
+ const s=createRunner(),kinds=new Set<string>(),levels=new Set<number>()
+ let seed=17,peak=0
+ const rand=()=>((seed=seed*16807%2147483647)/2147483647)
+ for(let i=0;i<9000;i++){
+  s.status='running';stepRunner(s,1/60,rand)
+  s.enemies.forEach(e=>kinds.add(e.kind))
+  const [a,b]=s.blocks
+  if(b&&b.x-a.x<40)levels.add(a.y-b.y)
+  peak=Math.max(peak,s.blocks.length+s.enemies.length+s.particles.length+s.pickups.length)
+ }
+ expect(kinds).toEqual(new Set(['goomba','bird']));expect(levels).toEqual(new Set([0,46]));expect(peak).toBeLessThan(60)
+})
+it('音效开关记忆并在重新加载后生效',async()=>{
+ const values=new Map<string,string>()
+ vi.stubGlobal('localStorage',{getItem:(k:string)=>values.get(k),setItem:(k:string,v:string)=>values.set(k,v)})
+ vi.stubGlobal('AudioContext',class{
+  createOscillator(){return {frequency:{},connect:()=>({connect:vi.fn()}),start:vi.fn(),stop:vi.fn()}}
+  createGain(){return {gain:{exponentialRampToValueAtTime:vi.fn()}}}
+ })
+ try{
+  vi.resetModules();const sound=await import('../sound');sound.toggleSound()
+  expect(values.get('world:sound')).toBe('1')
+  vi.resetModules();const restored=await import('../sound');expect(restored.enabled).toBe(true)
+  restored.toggleSound();expect(values.get('world:sound')).toBe('0')
+ }finally{vi.unstubAllGlobals();vi.resetModules()}
 })
