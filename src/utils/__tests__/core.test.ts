@@ -139,3 +139,12 @@ it('八款快捷入口图标按位置循环且能渲染',()=>{
   expect(renderToStaticMarkup(createElement(Icon,{name}))).toContain('<path')
  })
 })
+import {heroCursorUri} from '../bumpFx'
+it('光标为两种不同姿势的内联像素 SVG',()=>{
+ const poses=[heroCursorUri(false),heroCursorUri(true)]
+ expect(poses[0]).not.toBe(poses[1])
+ for(const uri of poses){
+  expect(uri.startsWith('data:image/svg+xml,')).toBe(true)
+  expect(decodeURIComponent(uri.split(',')[1])).toMatch(/^<svg .*width="32" height="32"[\s\S]*<\/svg>$/)
+ }
+})

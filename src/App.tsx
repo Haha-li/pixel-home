@@ -7,6 +7,7 @@ import {SidebarWidgets} from './components/SidebarWidgets'
 import {PostGrid} from './components/PostGrid'
 import {GroundFooter} from './components/GroundFooter'
 import {ProjectsAndAbout} from './components/ProjectsAndAbout'
+import {initBumpFx} from './utils/bumpFx'
 import {Icon,Landscape} from './components/PixelArt'
 import {ArticleReader} from './components/ArticleReader'
 import {filterPosts,posts,getCategories} from './data/posts'
@@ -41,6 +42,7 @@ function writeBootstrapCache(data:Bootstrap){
  catch(error){console.warn('无法缓存首屏数据',error)}
 }
 function App(){
+ useEffect(initBumpFx,[])
  const [now,tick]=useState(new Date()),[mode,change]=useStore<ThemeMode>('themeMode','auto',v=>Object.prototype.hasOwnProperty.call(labels,v))
  const [page,setPage]=useState<PageView>(adminRoute?'admin':'home'),[previous,remember]=useState<PageView>('home'),[post,select]=useState<BlogPost|null>(null)
  const [query,filter]=useState(''),[category,setCategory]=useState('全部')

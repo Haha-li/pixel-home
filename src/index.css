@@ -281,3 +281,9 @@ body{font:15px/1.55 system-ui,sans-serif;color:#252035}button,a,select{cursor:po
 .search-hint{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 10px;width:fit-content;max-width:100%;margin:10px auto 0;padding:4px 12px;font-size:13px}
 .search-hint button{padding:6px 3px;text-decoration:underline;text-underline-offset:3px}
 .more-posts:hover,.search-hint button:hover{background:#ffd454;color:#211e32}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ .world:not(:has(.admin)) :is(button:enabled,.links a){cursor:var(--cursor-hero),pointer}
+ .world:not(:has(.admin)) :is(button:enabled,.links a):active{cursor:var(--cursor-jump),pointer}
+}
+.bump-fx{position:fixed;z-index:60;pointer-events:none;width:32px;height:32px;margin-left:-16px;image-rendering:pixelated}
+.bump-fx i{position:absolute;left:13px;top:0;width:6px;height:6px;background:#ffe454;box-shadow:1px 1px #8b4c17;opacity:0}
