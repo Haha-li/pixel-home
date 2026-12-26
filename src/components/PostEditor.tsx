@@ -38,6 +38,7 @@ function Writer({post,categories,changed,submit,busy,notify}:WriterProps){
  function insert([label,left,right]:string[]){
   const el=ref.current
   if(!el)return
+  const scrollTop=el.scrollTop,pageY=window.scrollY
   const a=el.selectionStart,b=el.selectionEnd,selection=text.slice(a,b)
   const block=!right||label==='代码块'
   const prefix=block&&a>0&&text[a-1]!=='\n'?'\n':''
@@ -45,7 +46,12 @@ function Writer({post,categories,changed,submit,busy,notify}:WriterProps){
   const value=label==='分割线'?'':selection||label
   const start=a+prefix.length+left.length
   write(text.slice(0,a)+prefix+left+value+right+suffix+text.slice(b));changed();notify('已插入：'+label)
-  requestAnimationFrame(()=>{el.focus();el.setSelectionRange(start,start+value.length)})
+  requestAnimationFrame(()=>{
+   el.focus({preventScroll:true})
+   el.setSelectionRange(start,start+value.length)
+   el.scrollTop=scrollTop
+   if(window.scrollY!==pageY)window.scrollTo(window.scrollX,pageY)
+  })
  }
  function publish(){
   if(!title.trim())return notify('请先填写文章标题','err')
@@ -71,7 +77,7 @@ function Writer({post,categories,changed,submit,busy,notify}:WriterProps){
     }}>从正文提取 ↗</button></div><p className="text-sm mt-1">用于首页文章卡片，留空时自动截取正文前 90 字。</p><textarea id="summary" rows={2} placeholder="在首页卡片中展示的简短介绍" maxLength={600} value={summary} onChange={e=>setSummary(e.target.value)}/></div>
   </>}
   <div className={'grid gap-4 '+(view==='分屏预览'?'md:grid-cols-2':'')}>
-   {view!=='纯预览'&&<div className="paper"><div className="tools">{tools.map(t=><button key={t[0]} type="button" onClick={()=>insert(t)}>{t[0]}</button>)}</div><textarea ref={ref} aria-label="Markdown 正文" placeholder="从这里开始写作，支持 Markdown…" value={text} onChange={e=>write(e.target.value)}/></div>}
+   {view!=='纯预览'&&<div className="paper"><div className="tools">{tools.map(t=><button key={t[0]} type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>insert(t)}>{t[0]}</button>)}</div><textarea ref={ref} aria-label="Markdown 正文" placeholder="从这里开始写作，支持 Markdown…" value={text} onChange={e=>write(e.target.value)}/></div>}
    {view!=='写作'&&<div className="paper preview"><h1>{title||'未命名文章'}</h1><small>{category} · {minutes} 分钟</small><Cover id={cover}/><MarkdownView content={text}/>{code&&<pre>{code}</pre>}{tip&&<blockquote>★ {tip}</blockquote>}</div>}
   </div>
   {view!=='纯预览'&&<details><summary>附加内容 · 代码与文末提示（选填）</summary><label>附加代码块<textarea rows={4} value={code} onChange={e=>setCode(e.target.value)}/></label><label>文末提示<input value={tip} onChange={e=>setTip(e.target.value)}/></label></details>}
