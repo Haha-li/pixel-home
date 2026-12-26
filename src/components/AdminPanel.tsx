@@ -4,7 +4,7 @@ import {defaultSettings,textLimits,validateSettingsInput} from '../data/defaults
 import type {SiteSettings,ShortcutItem} from '../types'
 import * as api from '../utils/api'
 
-import {Cover,Icon} from './PixelArt'
+import {Cover,Icon,shortcutIcon} from './PixelArt'
 import {PostEditor} from './PostEditor'
 type Notice={text:string,kind:'ok'|'err'|'info'}
 export type Feedback={busy:string,notify:(text:string,kind?:Notice['kind'])=>void}
@@ -92,14 +92,13 @@ function LinksManager({links,busy,add,remove,reorder}:LinksProps){
   if(!await reorder(next.map(link=>link.id)))setOrder(links)
  }
  const [name,setName]=useState('')
- const badge=(index:number,label:string)=>['GH','▣','✦','N','✉','▤'][index]||Array.from(label)[0]
  return <div className="links-manager">
   <section className="links-preview">
    <Cover id="starry"/>
    <h2>首页预览 · {links.length} 个入口</h2>
    <div className="links">
-    {preview.map((link,i)=><a key={link.id} href={link.url} target="_blank" rel="noreferrer"><b>{badge(i,link.name)}</b>{link.name}</a>)}
-    {name.trim()&&<span className="pending-link"><b>{badge(links.length,name.trim())}</b>{name.trim()}</span>}
+    {preview.map((link,i)=><a key={link.id} href={link.url} target="_blank" rel="noreferrer"><b><Icon name={shortcutIcon(i)} size={26}/></b>{link.name}</a>)}
+    {name.trim()&&<span className="pending-link"><b><Icon name={shortcutIcon(links.length)} size={26}/></b>{name.trim()}</span>}
    </div>
    {!links.length&&!name.trim()&&<p>在下方输入名称，预览你的第一块快捷砖。</p>}
   </section>
@@ -120,7 +119,7 @@ function LinksManager({links,busy,add,remove,reorder}:LinksProps){
    onDragOver={e=>{if(drag<0)return;e.preventDefault();e.dataTransfer.dropEffect='move';setTarget(i)}}
    onDrop={e=>{e.preventDefault();void move(drag,i)}} onDragEnd={endDrag}>
    <span className="drag-handle" aria-hidden="true">⋮⋮</span>
-   <span className="link-badge">{badge(i,link.name)}</span>
+   <span className="link-badge"><Icon name={shortcutIcon(i)} size={26}/></span>
    <div><strong>{link.name}</strong><a draggable={false} href={link.url} target="_blank" rel="noreferrer">{link.url} ↗</a></div>
    <span className="link-ops">
     <button type="button" disabled={i===0} aria-label={'前移 '+link.name} onClick={()=>move(i,i-1)}>↑</button>

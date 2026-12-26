@@ -1,5 +1,5 @@
 ﻿import {useEffect,useRef,useState} from 'react'
-import {Icon,Landscape} from './PixelArt'
+import {Icon,Landscape,shortcutIcon} from './PixelArt'
 import type {SearchEngine,ShortcutItem,SiteSettings} from '../types'
 import {getGreeting} from '../utils/theme'
 const engines={local:'站内',google:'Google',bing:'Bing',github:'GitHub'}
@@ -46,7 +46,7 @@ export function Block({hit,count}:{hit:()=>void,count:number}){
 }
 function Shortcuts({links}:{links?:ShortcutItem[]}){
  if(!links?.length)return null
- return <div className="links">{links.map((v,i)=><a key={v.id||i} href={v.url} target="_blank" rel="noreferrer"><b>{['GH','▣','✦','N','✉','▤'][i]||v.name.slice(0,1)}</b>{v.name}</a>)}</div>
+ return <div className="links">{links.map((v,i)=><a key={v.id||i} href={v.url} target="_blank" rel="noreferrer"><b><Icon name={shortcutIcon(i)} size={28}/></b>{v.name}</a>)}</div>
 }
 export function HeroStage(p:{settings:SiteSettings,links?:ShortcutItem[],day:boolean,date:Date,query:string,filter:(s:string)=>void,hit:()=>void,coins:number}){return <section className="stage"><Landscape/><div className="wrap stage-inner"><div className="intro">{p.day?<div className="flex flex-wrap gap-4 items-center"><Icon name="hero" size={64}/><div><small>{p.settings.playerTag}　/　{getGreeting(p.date)}</small><h1>{p.settings.heroTitle}</h1></div><time className="day-clock">{p.date.toTimeString().slice(0,8)}</time></div>:<><time>{p.date.toTimeString().slice(0,8)}</time><p>{getGreeting(p.date)}，{p.settings.nightSubtitle}</p></>}<Search query={p.query} filter={p.filter}/></div><div className="platform"><i className="pixel-brick"/><Block hit={p.hit} count={p.coins}/><i className="pixel-brick"/></div><Shortcuts links={p.links}/></div></section>}
 

@@ -92,7 +92,7 @@ it('倒计时配置校验及旧数据兼容',()=>{
  expect(mergeSettings({playerTitle:'旧标题'}).countdownDate).toBe('')
 })
 import {COVER_IDS,COVER_LABELS} from '../../types'
-import {Cover} from '../../components/PixelArt'
+import {Cover,Icon,SHORTCUT_ICONS,shortcutIcon} from '../../components/PixelArt'
 it.each(COVER_IDS)('文章和友链支持封面 %s',cover=>{
  expect(validatePostInput({...fixtures[0],cover})).toBe(true)
  expect(validateSettingsInput({...defaultSettings,projects:[{title:COVER_LABELS[cover],summary:'',url:'',cover}]})).toBe(true)
@@ -129,4 +129,13 @@ it('入口前后移动不修改原数组，无效位置保持原顺序',()=>{
 it('排序仅接受不重复的正整数 ID',()=>{
  expect(validateReorderIds([3,2,1])).toBe(true)
  for(const ids of [null,[],[1,1],[0],[-1],[1.5],['1'],Array.from({length:201},(_,i)=>i+1)])expect(validateReorderIds(ids)).toBe(false)
+})
+
+it('八款快捷入口图标按位置循环且能渲染',()=>{
+ expect(new Set(SHORTCUT_ICONS).size).toBe(8)
+ SHORTCUT_ICONS.forEach((name,i)=>{
+  expect(shortcutIcon(i)).toBe(name)
+  expect(shortcutIcon(i+8)).toBe(name)
+  expect(renderToStaticMarkup(createElement(Icon,{name}))).toContain('<path')
+ })
 })

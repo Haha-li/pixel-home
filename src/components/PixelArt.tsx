@@ -1,5 +1,28 @@
 ﻿import type {BlogPost} from '../types'
+export const SHORTCUT_ICONS=['qblock','cap','star','fire','coin','brick','pipe','shell'] as const
+export function shortcutIcon(index:number){return SHORTCUT_ICONS[index%SHORTCUT_ICONS.length]}
 const icons={
+ qblock:<>
+  <path fill="#482736" d="M1 0h14v1h1v14h-1v1H1v-1H0V1h1z"/>
+  <path fill="#eb7927" d="M1 1h14v14H1z"/><path fill="#ffda52" d="M1 1h13v12H1z"/>
+  <path fill="#fff4ac" d="M1 1h13v1H2v10H1z"/>
+  <path fill="#482736" d="M5 3h6v1h1v4h-2v1H9v1H7V8h1V7h2V5H6v2H4V4h1zm2 8h2v2H7z"/>
+ </>,
+ brick:<>
+  <path fill="#492538" d="M0 1h16v14H0z"/><path fill="#cc5237" d="M1 2h6v3H1zm7 0h7v3H8zM1 6h3v4H1zm4 0h6v4H5zm7 0h3v4h-3zM1 11h6v3H1zm7 0h7v3H8z"/>
+  <path fill="#ffa16b" d="M1 2h6v1H1zm7 0h7v1H8zM1 6h3v1H1zm4 0h6v1H5zm7 0h3v1h-3zM1 11h6v1H1zm7 0h7v1H8z"/>
+ </>,
+ fire:<>
+  <path fill="#175846" d="M7 8h2v5h1v-2h2V9h4v4h-2v2H9v1H6v-1H2v-2H0V9h4v2h2v2h1z"/>
+  <path fill="#8cdb4c" d="M1 10h2v2h2v2H3v-1H1zm12 0h2v3h-2v1h-2v-2h2z"/>
+  <path fill="#a22c43" d="M5 0h2v3h2V1h3v2h2v5h-2v2H4V8H2V3h2v2h1z"/>
+  <path fill="#ff6234" d="M6 2h1v3h3V3h2v4h-1v2H5V7H4V6h2z"/><path fill="#fff6da" d="M7 5h2v2h1v2H6V7h1z"/>
+ </>,
+ shell:<>
+  <path fill="#193442" d="M5 2h6v1h2v2h1v4h2v5H0V9h2V5h1V3h2z"/>
+  <path fill="#31b86b" d="M5 3h6v2H9v2H6V5H5zM3 6h2v2h2v2H3zm8-1h1v1h1v4H9V8h2z"/>
+  <path fill="#adf569" d="M5 3h4v1H5zM3 6h2v2H3z"/><path fill="#fff2d5" d="M1 10h2v1h10v-1h2v3h-3v-1H4v1H1z"/>
+ </>,
  piranha:<>
   <path fill="#164835" d="M7 8h2v8H7zM1 10h4v1h2v4H4v-1H2v-2H1zm14 1h-4v1H9v4h3v-1h2v-2h1z"/>
   <path fill="#85d64b" d="M2 11h3v1h1v2H5v-1H3v-1H2zm11 1h-2v1h-1v2h1v-1h2z"/>
