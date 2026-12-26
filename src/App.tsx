@@ -116,15 +116,16 @@ function App(){
  function go(v:PageView){if(page==='admin')history.replaceState(null,'','/');setPage(v);window.scrollTo(0,0)}
  const index=post?list.findIndex(p=>p.id===post.id):-1
  function open(p:BlogPost){if(page!=='post')remember(page);select(p);go('post')}
- const grid=<PostGrid items={items} likes={likes} open={open}/>
+ const visibleItems=page==='home'?items.slice(0,6):items
+ const grid=<PostGrid items={visibleItems} moreCount={items.length>visibleItems.length?items.length:0} onViewAll={()=>go('blog')} filtered={!!query.trim()||category!=='全部'} likes={likes} open={open}/>
  function choose(v:string){setCategory(v);playPipe()}
  const categoryButtons=categories.map(c=><button key={c} aria-pressed={category===c} onClick={()=>choose(c)}>{c}</button>)
  const sidebar=<SidebarWidgets posts={list} settings={settings} categories={categories} openAll={()=>go('blog')} now={now} category={category} choose={choose}/>
  return <div className={'world '+period}><TopHud settings={settings} page={page} go={go} period={period} mode={mode} change={change} coins={coins}/>
  <div key={page==='post'?'post-'+post?.id:page} className="page-enter">
- {page==='home'&&<HeroStage settings={settings} date={now} day={day} filter={filter} query={query} coins={coins} links={cloud?.shortcuts} hit={hit}/>}
+ {page==='home'&&<HeroStage matchCount={items.length} settings={settings} date={now} day={day} filter={filter} query={query} coins={coins} links={cloud?.shortcuts} hit={hit}/>}
  {page==='home'&&<div className="wrap cat-pills mobile-cats flex gap-2 overflow-x-auto pb-1">{categoryButtons}</div>}
- {page==='blog'&&<div className="wrap py-8"><Search query={query} filter={filter}/>
+ {page==='blog'&&<div className="wrap py-8"><Search matchCount={items.length} query={query} filter={filter}/>
     <div className="cat-pills flex flex-wrap justify-center gap-2 mt-4">
       {categoryButtons}
     </div></div>}

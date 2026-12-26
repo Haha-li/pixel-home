@@ -34,9 +34,16 @@ function EngineMenu({engine,choose}:{engine:SearchEngine,choose:(key:SearchEngin
   </div>}
  </div>
 }
-export function Search({query,filter}:{query:string,filter:(q:string)=>void}){
+export function Search({query,filter,matchCount}:{matchCount?:number,query:string,filter:(q:string)=>void}){
  const [engine,set]=useState<SearchEngine>('local'),[external,edit]=useState('')
- return <form className="search pixel-card" onSubmit={e=>{e.preventDefault();if(engine==='local'){document.getElementById('posts')?.scrollIntoView();return}window.open(urls[engine]+encodeURIComponent(external),'_blank','noopener,noreferrer')}}><EngineMenu engine={engine} choose={key=>{set(key);filter('')}}/><input type="search" aria-label="搜索" placeholder={engine==='local'?'搜索文章、灵感与笔记…':'搜索网页…'} value={engine==='local'?query:external} onChange={e=>(engine==='local'?filter:edit)(e.target.value)}/><button>搜索 ↗</button></form>
+ function locate(){document.getElementById('posts')?.scrollIntoView()}
+ return <><form className="search pixel-card" onSubmit={e=>{e.preventDefault();if(engine==='local'){locate();return}window.open(urls[engine]+encodeURIComponent(external),'_blank','noopener,noreferrer')}}><EngineMenu engine={engine} choose={key=>{set(key);filter('')}}/><input type="search" aria-label="搜索" placeholder={engine==='local'?'搜索文章、灵感与笔记…':'搜索网页…'} value={engine==='local'?query:external} onChange={e=>(engine==='local'?filter:edit)(e.target.value)}/><button>搜索 ↗</button></form>
+ {engine==='local'&&query.trim()&&matchCount!==undefined&&<div className="search-hint">
+  <span role="status">找到 {matchCount} 篇相关文章</span>
+  <button type="button" onClick={locate}>定位 ↓</button>
+  <button type="button" onClick={()=>filter('')}>清除</button>
+ </div>}
+ </>
 }
 export function Block({hit,count}:{hit:()=>void,count:number}){
  const [n,set]=useState(0)
@@ -48,5 +55,5 @@ function Shortcuts({links}:{links?:ShortcutItem[]}){
  if(!links?.length)return null
  return <div className="links">{links.map((v,i)=><a key={v.id||i} href={v.url} target="_blank" rel="noreferrer"><b><Icon name={shortcutIcon(i)} size={28}/></b>{v.name}</a>)}</div>
 }
-export function HeroStage(p:{settings:SiteSettings,links?:ShortcutItem[],day:boolean,date:Date,query:string,filter:(s:string)=>void,hit:()=>void,coins:number}){return <section className="stage"><Landscape/><div className="wrap stage-inner"><div className="intro">{p.day?<div className="flex flex-wrap gap-4 items-center"><Icon name="hero" size={64}/><div><small>{p.settings.playerTag}　/　{getGreeting(p.date)}</small><h1>{p.settings.heroTitle}</h1></div><time className="day-clock">{p.date.toTimeString().slice(0,8)}</time></div>:<><time>{p.date.toTimeString().slice(0,8)}</time><p>{getGreeting(p.date)}，{p.settings.nightSubtitle}</p></>}<Search query={p.query} filter={p.filter}/></div><div className="platform"><i className="pixel-brick"/><Block hit={p.hit} count={p.coins}/><i className="pixel-brick"/></div><Shortcuts links={p.links}/></div></section>}
+export function HeroStage(p:{matchCount:number,settings:SiteSettings,links?:ShortcutItem[],day:boolean,date:Date,query:string,filter:(s:string)=>void,hit:()=>void,coins:number}){return <section className="stage"><Landscape/><div className="wrap stage-inner"><div className="intro">{p.day?<div className="flex flex-wrap gap-4 items-center"><Icon name="hero" size={64}/><div><small>{p.settings.playerTag}　/　{getGreeting(p.date)}</small><h1>{p.settings.heroTitle}</h1></div><time className="day-clock">{p.date.toTimeString().slice(0,8)}</time></div>:<><time>{p.date.toTimeString().slice(0,8)}</time><p>{getGreeting(p.date)}，{p.settings.nightSubtitle}</p></>}<Search matchCount={p.matchCount} query={p.query} filter={p.filter}/></div><div className="platform"><i className="pixel-brick"/><Block hit={p.hit} count={p.coins}/><i className="pixel-brick"/></div><Shortcuts links={p.links}/></div></section>}
 
