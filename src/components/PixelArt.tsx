@@ -92,18 +92,25 @@ export function Cover({id}:{id:BlogPost['cover']}){return <svg className="cover"
 {id==='desk'&&<><path fill="#d18062" d="M0 45h160v15H0zM5 9h41v3H5z"/><path fill="#ffc384" d="M13 0h5v9h-5zm8 3h6v6h-6zm87 32h11v10h-11zM51 5h50v35H51zM71 40h10v5H71zM52 49h50v4H52z"/><path fill="#19394c" d="M55 8h42v27H55z"/><path stroke="#51e1c8" d="M60 14h18m-14 4h26m-26 4h16m-20 4h11"/><path fill="#71ac89" d="M130 39V24h5v7h4V18h6v21z"/><path fill="#fa9b77" d="M129 37h18v9h-18z"/></>}
 </svg>}
 
-const platforms=[['brick','qblock','brick'],['qblock'],['brick','qblock'],['qblock','brick']] as const
+const platforms=[['brick'],['qblock'],['brick','qblock'],['brick','qblock','brick'],['qblock','brick'],['brick','brick','qblock']] as const
+const bonuses=['coin','cap',null] as const
 export function FloatingBricks(){
- // 每次进入随机错开平台，时钟刷新时维持位置。
- const [positions]=useState(()=>platforms.map((_,i)=>({
-  top:(i<2?48:73)+Math.random()*10+'%',
-  [i%2?'right':'left']:(1.5+Math.random()*2)+'%',
-  animationDelay:-Math.random()*4+'s'
- })))
+ // 每侧分三段随机取点，避免平台堆叠或随时钟刷新重新排列。
+ const [clusters]=useState(()=>Array.from({length:6},(_,i)=>{
+  const row=platforms[Math.floor(Math.random()*platforms.length)]
+  const bonus=bonuses[Math.floor(Math.random()*bonuses.length)]
+  const offset=1+Math.random()*5.5
+  const style={
+   top:(12+Math.floor(i/2)*28+Math.random()*16)+'%',
+   [i%2?'right':'left']:'min('+offset+'%,calc(50% - 582px - '+row.length+' * var(--brick-size)))',
+   animationDelay:-Math.random()*4+'s'
+  }
+  return {row,bonus,style}
+ }))
  return <div className="bg-bricks" aria-hidden="true">
-  {platforms.map((row,i)=><div className="brick-cluster" key={i} style={positions[i]}>
+  {clusters.map(({row,bonus,style},i)=><div className="brick-cluster" key={i} style={style}>
    {row.map((name,j)=><Icon key={j} name={name}/>)}
-   {i<2&&<span><Icon name="coin" size={22}/></span>}
+   {bonus&&<span><Icon name={bonus} size={22}/></span>}
   </div>)}
  </div>
 }
