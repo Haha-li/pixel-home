@@ -316,9 +316,7 @@ body{font:15px/1.55 system-ui,sans-serif;color:#252035}button,a,select{cursor:po
 @keyframes rainfall{from{transform:translate(60px,-105%)}to{transform:translate(-60px,105%)}}
 @keyframes snowfall{from{transform:translate(-30px,-105%)}50%{transform:translate(24px,0)}to{transform:translate(-12px,105%)}}
 @keyframes distant-bolt{0%,72%,83%,100%{opacity:0}76%{opacity:.68}}
-.weather-badge{position:absolute;z-index:2;right:3%;top:8px;display:flex;align-items:center;gap:8px;color:#fff;font-size:12px;background:#191d3dc9;border:2px solid #25243d;border-radius:7px;padding:0 9px}
-.weather-badge button{padding:6px 0;font-weight:700}.weather-badge a{text-decoration:underline}
-@media(max-width:650px){.weather-badge{max-width:94%}.celestial{right:4%;top:48%}.castle-layer{right:2%;height:25%}.stage .stage-inner{padding-top:58px}}
+@media(max-width:650px){.celestial{right:4%;top:48%}.castle-layer{right:2%;height:25%}}
 .world{position:relative;isolation:isolate}
 .bg-bricks{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
 .world>.page-enter,.world>footer{position:relative;z-index:1}
