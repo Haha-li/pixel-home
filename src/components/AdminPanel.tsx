@@ -1,7 +1,7 @@
 import {COVER_IDS,COVER_LABELS} from '../types'
 ﻿import {useEffect,useState} from 'react'
 import {defaultSettings,textLimits,validateSettingsInput} from '../data/defaults'
-import type {CoverId,SiteSettings} from '../types'
+import type {SiteSettings,ShortcutItem} from '../types'
 import * as api from '../utils/api'
 
 import {Cover,Icon} from './PixelArt'
@@ -65,48 +65,106 @@ export function AdminPanel({data,refresh,settings,saveLocalSettings,backHome}:{b
   {section==='settings'||!data?<SettingsForm busy={busy} notify={notify} settings={settings} submit={value=>{
   if(data)return save(()=>api.updateSettings(token,value))
   saveLocalSettings(value);notify('本地设置已应用','ok')
- }}/>:section==='links'?<><form className="flex gap-3 flex-wrap mb-4" onSubmit={e=>{
- e.preventDefault();const form=e.currentTarget,fields=new FormData(form)
- void save(()=>api.addShortcut(token,{name:String(fields.get('name')),url:String(fields.get('url'))}),form,'添加')
- }}><input required name="name" placeholder="名称" maxLength={16}/><input required type="url" name="url" placeholder="https://…"/><button>{busy==='添加中…'?busy:'新增入口'}</button></form>
- {data.shortcuts.map(s=><div key={s.id} className="flex justify-between gap-3 py-2"><span className="break-all">{s.name} · {s.url}</span><button onClick={()=>remove(()=>api.deleteShortcut(token,s.id))}>删除</button></div>)}</>:<PostEditor busy={busy} notify={notify} posts={data.posts} remove={id=>remove(()=>api.deletePost(token,id))}
+ }}/>:section==='links'?<LinksManager links={data.shortcuts} busy={busy}
+   add={(item,form)=>save(()=>api.addShortcut(token,item),form,'添加')}
+   remove={id=>remove(()=>api.deleteShortcut(token,id))}/>:<PostEditor busy={busy} notify={notify} posts={data.posts} remove={id=>remove(()=>api.deletePost(token,id))}
   publish={(draft,id)=>save(()=>id?api.updatePost(token,id,draft):api.createPost(token,draft),undefined,id?'保存':'发布')}/>} 
  </fieldset></main>
+}
+
+type LinksProps={
+ links:api.Bootstrap['shortcuts'];busy:string
+ add:(item:ShortcutItem,form:HTMLFormElement)=>Promise<boolean>;remove:(id:number)=>void
+}
+function LinksManager({links,busy,add,remove}:LinksProps){
+ const [name,setName]=useState('')
+ const badge=(index:number,label:string)=>['GH','▣','✦','N','✉','▤'][index]||Array.from(label)[0]
+ return <div className="links-manager">
+  <section className="links-preview">
+   <Cover id="starry"/>
+   <h2>首页预览 · {links.length} 个入口</h2>
+   <div className="links">
+    {links.map((link,i)=><a key={link.id} href={link.url} target="_blank" rel="noreferrer"><b>{badge(i,link.name)}</b>{link.name}</a>)}
+    {name.trim()&&<span className="pending-link"><b>{badge(links.length,name.trim())}</b>{name.trim()}</span>}
+   </div>
+   {!links.length&&!name.trim()&&<p>在下方输入名称，预览你的第一块快捷砖。</p>}
+  </section>
+  <form className="admin-box add-link" onSubmit={async e=>{
+   e.preventDefault()
+   const form=e.currentTarget,url=String(new FormData(form).get('url'))
+   if(await add({name:name.trim(),url},form))setName('')
+  }}>
+   <label>入口名称<input required maxLength={16} value={name} onChange={e=>setName(e.target.value)} placeholder="例如：我的笔记"/></label>
+   <label>网站地址<input required type="url" name="url" maxLength={2048} placeholder="https://example.com"/></label>
+   <button className="gold">{busy==='添加中…'?busy:'＋ 新增入口'}</button>
+  </form>
+  <div className="link-cards">{links.map((link,i)=><div className="admin-box link-card" key={link.id}>
+   <span className="link-badge">{badge(i,link.name)}</span>
+   <div><strong>{link.name}</strong><a href={link.url} target="_blank" rel="noreferrer">{link.url} ↗</a></div>
+   <button className="danger" aria-label={'删除 '+link.name} onClick={()=>remove(link.id)}>删除</button>
+  </div>)}</div>
+ </div>
 }
 
 function SettingsForm({settings,submit,busy,notify}:Feedback & {settings:SiteSettings,submit:(s:SiteSettings)=>void}){
  const [draft,change]=useState(settings)
  const [skills,setSkills]=useState(settings.skills.join('，'))
+ const tags=skills.split(/[,，]/).map(s=>s.trim()).filter(Boolean)
  function field(key:keyof typeof textLimits,label:string){
   return <label className="grid gap-1">{label}<input required maxLength={textLimits[key]} value={draft[key]} onChange={e=>change({...draft,[key]:e.target.value})}/></label>
  }
  function project(i:number,patch:Partial<SiteSettings['projects'][number]>){
   change({...draft,projects:draft.projects.map((p,j)=>j===i?{...p,...patch}:p)})
  }
- return <form className="grid gap-4 md:grid-cols-2 [&_h2]:col-span-full [&_h2]:border-b [&_input]:min-w-0 [&_input]:w-full" onSubmit={e=>{
+ return <form className="settings-studio" onSubmit={e=>{
   e.preventDefault()
-  const value={...draft,skills:skills.split(/[,，]/).map(s=>s.trim()).filter(Boolean)}
+  const value={...draft,skills:tags}
   if(!validateSettingsInput(value))return notify('请核对必填项、技能标签（最多 32 个，每个 40 字）及友链网址（HTTP 或 HTTPS）。','err')
   submit(value)
  }}>
- <h2>基础与导航</h2>{field('pageTitle','浏览器标签页标题')}{field('brandName','左上角品牌名')}
+ <section className="admin-box settings-card">
+  <h2>基础与导航</h2>{field('pageTitle','浏览器标签页标题')}{field('brandName','左上角品牌名')}
  {(Object.keys(defaultSettings.navLabels) as (keyof SiteSettings['navLabels'])[]).map(k=><label key={k}>{defaultSettings.navLabels[k]}菜单名<input required maxLength={16} value={draft.navLabels[k]} onChange={e=>change({...draft,navLabels:{...draft.navLabels,[k]:e.target.value}})}/></label>)}
- <h2>首屏文案</h2>{field('playerTag','玩家徽标')}{field('heroTitle','日间大标题')}{field('nightSubtitle','黄昏 / 星夜副标题')}
- <h2>侧边栏</h2>{field('statsTitle','角色卡标题')}
- <label>技能标签（逗号分隔）<input value={skills} onChange={e=>setSkills(e.target.value)}/></label>
- {(['hp','xp'] as const).map(k=><label key={k}>{k.toUpperCase()}（0–100）<input type="number" required min={0} max={100} value={Number.isNaN(draft[k])?'':draft[k]} onChange={e=>change({...draft,[k]:e.target.valueAsNumber})}/></label>)}
+ </section>
+ <section className="admin-box settings-card hero-settings">
+  <h2>首屏文案</h2>
+  <div className="hero-sample"><Icon name="hero" size={46}/><div><small>{draft.playerTag}</small><strong>{draft.heroTitle}</strong><p>{draft.nightSubtitle}</p></div></div>
+  {field('playerTag','玩家徽标')}{field('heroTitle','日间大标题')}{field('nightSubtitle','黄昏 / 星夜副标题')}
+ </section>
+ <section className="admin-box settings-card wide-card">
+  <h2>侧边栏组件</h2>{field('statsTitle','角色卡标题')}
+  <label>技能标签（逗号分隔）<input value={skills} onChange={e=>setSkills(e.target.value)}/>
+   {!!tags.length&&<span className="flex flex-wrap gap-1.5 mt-2">{tags.map((tag,i)=><span key={i} className="skill-tag">{tag}</span>)}</span>}
+  </label>
+  {(['hp','xp'] as const).map(k=><label key={k} className="range-row">
+   <span>{k.toUpperCase()}<strong>{draft[k]}%</strong></span>
+   <span className="stat-bar"><span className={'stat-fill '+k} style={{width:draft[k]+'%'}}/></span>
+   <input type="range" min={0} max={100} value={draft[k]} onChange={e=>change({...draft,[k]:e.target.valueAsNumber})}/>
+  </label>)}
  {field('pipesTitle','分类传送标题')}{field('timeWidgetTitle','时间进度标题')}
  <label>倒计时名称（选填）<input maxLength={textLimits.countdownLabel} value={draft.countdownLabel} onChange={e=>change({...draft,countdownLabel:e.target.value})}/></label>
  <label>倒计时目标日（选填）<input type="date" value={draft.countdownDate} onChange={e=>change({...draft,countdownDate:e.target.value})}/></label>
- <h2>关于页</h2>{field('aboutTitle','关于页标题')}<label className="grid col-span-full">关于页正文<textarea rows={5} maxLength={textLimits.aboutBody} value={draft.aboutBody} onChange={e=>change({...draft,aboutBody:e.target.value})}/></label>
- <h2>友链列表</h2>
- {draft.projects.map((p,i)=><fieldset key={i} className="grid gap-2 border-2 p-4 min-w-0"><legend>友链 {i+1}</legend>
+ </section>
+ <section className="admin-box settings-card wide-card">
+  <h2>关于页</h2>{field('aboutTitle','关于页标题')}
+  <label>关于页正文<textarea rows={4} maxLength={textLimits.aboutBody} value={draft.aboutBody} onChange={e=>change({...draft,aboutBody:e.target.value})}/></label>
+ </section>
+ <section className="admin-box settings-card wide-card">
+  <h2>友链列表 · {draft.projects.length}</h2>
+  {!draft.projects.length&&<p className="col-span-full">还没有友链。添加一个朋友的网站，为它挑一张像素封面吧。</p>}
+  {draft.projects.map((p,i)=><fieldset key={i} className="friend-card"><legend>友链 {i+1}</legend>
+   <Cover id={p.cover}/>
  <label>名称<input required maxLength={100} value={p.title} onChange={e=>project(i,{title:e.target.value})}/></label>
  <label>简介<input maxLength={600} value={p.summary} onChange={e=>project(i,{summary:e.target.value})}/></label>
  <label>外链（选填）<input type="url" maxLength={2048} value={p.url} onChange={e=>project(i,{url:e.target.value})}/></label>
- <label>封面　<select value={p.cover} onChange={e=>project(i,{cover:e.target.value as CoverId})}>{COVER_IDS.map(id=><option key={id} value={id}>{COVER_LABELS[id]}</option>)}</select></label>
- <button type="button" onClick={()=>change({...draft,projects:draft.projects.filter((_,j)=>i!==j)})}>移除友链</button></fieldset>)}
- <div className="col-span-full flex gap-3 flex-wrap"><button type="button" disabled={draft.projects.length>=100} onClick={()=>change({...draft,projects:[...draft.projects,{title:'',summary:'',cover:'cave',url:''}]})}>＋ 添加友链</button>
+   <div className="friend-covers" role="group" aria-label="选择友链封面">
+    {COVER_IDS.map(id=><button type="button" key={id} title={COVER_LABELS[id]} aria-label={COVER_LABELS[id]} aria-pressed={id===p.cover} onClick={()=>project(i,{cover:id})}><Cover id={id}/></button>)}
+   </div>
+   <button className="danger" type="button" onClick={()=>change({...draft,projects:draft.projects.filter((_,j)=>i!==j)})}>移除友链</button>
+  </fieldset>)}
+  <div className="col-span-full"><button type="button" disabled={draft.projects.length>=100} onClick={()=>change({...draft,projects:[...draft.projects,{title:'',summary:'',cover:'cave',url:''}]})}>＋ 添加友链</button></div>
+ </section>
+ <div className="settings-bar">
  <button type="button" onClick={()=>{if(confirm('将表单恢复为默认值？保存后生效。')){change(defaultSettings);setSkills(defaultSettings.skills.join('，'));notify('已恢复默认值，保存后生效')}}}>恢复默认</button>
- <button className="bg-amber-300">{busy||'保存设置'}</button></div></form>
+ <button className="gold">{busy||'保存设置 ↗'}</button></div></form>
 }
