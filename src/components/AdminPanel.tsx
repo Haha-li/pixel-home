@@ -6,6 +6,7 @@ import type {CoverId,SiteSettings,ShortcutItem} from '../types'
 import * as api from '../utils/api'
 
 import {Cover,Icon,shortcutIcon} from './PixelArt'
+import {askConfirm} from './PixelConfirm'
 import {PostEditor} from './PostEditor'
 type Notice={text:string,kind:'ok'|'err'|'info'}
 export type Feedback={busy:string,notify:(text:string,kind?:Notice['kind'])=>void}
@@ -19,14 +20,14 @@ export function AdminPanel({dirtyRef,data,refresh,settings,saveLocalSettings,bac
   return ()=>clearTimeout(timer)
  },[message])
  const [section,tab]=useState('settings')
- function confirmLeave(){
+ async function confirmLeave(){
   if(!dirtyRef.current)return true
-  if(!confirm('当前有尚未保存的修改，确认放弃？'))return false
+  if(!await askConfirm({title:'未保存的修改',message:'当前有尚未保存的修改，确认放弃？',cancelText:'继续编辑',confirmText:'放弃修改',danger:true}))return false
   dirtyRef.current=false
   return true
  }
- function switchSection(next:string){
-  if(next===section||!confirmLeave())return
+ async function switchSection(next:string){
+  if(next===section||!await confirmLeave())return
   tab(next)
  }
  async function run(task:()=>Promise<void>,label='验证中…'){
@@ -46,14 +47,16 @@ export function AdminPanel({dirtyRef,data,refresh,settings,saveLocalSettings,bac
   try{await refresh()}catch(error){throw Error('已写入，请刷新页面核对：'+String(error))}
   notify(label+'成功','ok')
  },label+'中…')}
- function cleanupImages(){
-  if(!confirm('将永久删除所有未被已保存文章和友链使用的图片，包括未保存草稿中的图片。请先保存所有草稿，确认继续？'))return
+ async function cleanupImages(){
+  if(!await askConfirm({title:'清理未用图片',message:'将永久删除所有未被已保存文章和友链使用的图片，包括未保存草稿中的图片。请先保存所有草稿，确认继续？',confirmText:'确认清理',danger:true}))return
   void run(async()=>{
    const r=await api.cleanupImages(token)
    notify(`已清理 ${r.deleted} 张未用图片，当前剩余 ${r.remaining} 张（约 ${Math.ceil(r.bytes/1024)} KB）`,'ok')
   },'清理中…')
  }
- function remove(task:()=>Promise<unknown>){if(confirm('确认永久删除这条记录？'))void save(task,undefined,'删除')}
+ async function remove(task:()=>Promise<unknown>){
+  if(await askConfirm({title:'确认删除',message:'删除后无法恢复，确认永久删除这条记录？',confirmText:'永久删除',danger:true}))void save(task,undefined,'删除')
+ }
 
  const [visible,setVisible]=useState(false)
  const toast=(busy||message)&&<div role={message?.kind==='err'?'alert':'status'} className={'admin-toast '+(message?.kind||'info')}>
@@ -79,7 +82,7 @@ export function AdminPanel({dirtyRef,data,refresh,settings,saveLocalSettings,bac
  {toast}
  <fieldset disabled={!!busy} onInvalid={e=>notify((e.target as HTMLInputElement).validationMessage,'err')} className="min-w-0">
  <div className="admin-header"><h1><Icon name="hero"/>控制台</h1><button aria-pressed={section==='settings'} onClick={()=>switchSection('settings')}>站点设置</button>
- {data&&<><button aria-pressed={section==='posts'} onClick={()=>switchSection('posts')}>文章管理</button><button aria-pressed={section==='links'} onClick={()=>switchSection('links')}>快捷入口</button><button type="button" onClick={cleanupImages}>清理未用图片</button><button onClick={()=>{if(!confirmLeave())return;notify('已退出登录');setVisible(false);setToken('');sessionStorage.removeItem('pixel-admin')}}>退出登录</button></>}</div>
+ {data&&<><button aria-pressed={section==='posts'} onClick={()=>switchSection('posts')}>文章管理</button><button aria-pressed={section==='links'} onClick={()=>switchSection('links')}>快捷入口</button><button type="button" onClick={cleanupImages}>清理未用图片</button><button onClick={async()=>{if(!await confirmLeave())return;notify('已退出登录');setVisible(false);setToken('');sessionStorage.removeItem('pixel-admin')}}>退出登录</button></>}</div>
  {!data&&<p className="mb-4 text-sm text-stone-600">离线预览 · 当前修改仅保存在本机浏览器</p>}
   {section==='settings'||!data?<SettingsForm dirtyRef={dirtyRef} uploadImage={data?file=>api.uploadImage(token,file):undefined} busy={busy} notify={notify} settings={settings} submit={value=>{
   if(data)return save(()=>api.updateSettings(token,value))
@@ -235,6 +238,6 @@ function SettingsForm({dirtyRef:dirty,settings,submit,busy,notify,uploadImage}:F
   <div className="col-span-full"><button type="button" disabled={draft.projects.length>=100} onClick={()=>{dirty.current=true;setCustomCovers(list=>[...list,[]]);change({...draft,projects:[...draft.projects,{title:'',summary:'',cover:'cave',url:''}]})}}>＋ 添加友链</button></div>
  </section>
  <div className="settings-bar">
- <button type="button" disabled={coverBusy>=0} onClick={()=>{if(confirm('将表单恢复为默认值？保存后生效。')){dirty.current=true;setCustomCovers([]);change(defaultSettings);setSkills(defaultSettings.skills.join('，'));notify('已恢复默认值，保存后生效')}}}>恢复默认</button>
+ <button type="button" disabled={coverBusy>=0} onClick={async()=>{if(await askConfirm({title:'恢复默认设置',message:'将当前表单恢复为默认值？需点击保存后才会生效。',confirmText:'恢复默认'})){dirty.current=true;setCustomCovers([]);change(defaultSettings);setSkills(defaultSettings.skills.join('，'));notify('已恢复默认值，保存后生效')}}}>恢复默认</button>
  <button className="gold">{busy||'保存设置 ↗'}</button></div></form>
 }

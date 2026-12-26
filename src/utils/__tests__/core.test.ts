@@ -411,3 +411,23 @@ it('音效开关记忆并在重新加载后生效',async()=>{
   restored.toggleSound();expect(values.get('world:sound')).toBe('0')
  }finally{vi.unstubAllGlobals();vi.resetModules()}
 })
+
+import {askConfirm,connectConfirm} from '../../components/PixelConfirm'
+it('像素确认框在未挂载、替换、取消和卸载时不执行危险操作',async()=>{
+ expect(await askConfirm('未挂载')).toBe(false)
+ const render=vi.fn(),disconnect=connectConfirm(render)
+ try{
+  const first=askConfirm('继续吗？')
+  const previous=render.mock.calls[0][0]
+  expect(previous).toMatchObject({message:'继续吗？',confirmText:'确认',cancelText:'取消'})
+  const second=askConfirm({message:'删除？',danger:true,confirmText:'永久删除'})
+  expect(await first).toBe(false)
+  previous.answer(true)
+  render.mock.calls.at(-1)![0].answer(false)
+  expect(await second).toBe(false)
+  const third=askConfirm('确认')
+  render.mock.calls.at(-1)![0].answer(true)
+  expect(await third).toBe(true)
+  const last=askConfirm('离开');disconnect();expect(await last).toBe(false)
+ }finally{disconnect()}
+})

@@ -4,6 +4,7 @@ import type {BlogPost,CoverId} from '../types'
 import type {Draft} from '../utils/api'
 import {ALLOWED_IMAGE_TYPES,generatePixelCover,prepareImageForUpload} from '../utils/image'
 import {getCategories} from '../data/posts'
+import {askConfirm} from './PixelConfirm'
 import {Cover} from './PixelArt'
 import {MarkdownView,estimateMinutes,extractSummary} from './MarkdownView'
 
@@ -14,19 +15,19 @@ type EditorProps=Feedback & {uploadImage:(blob:Blob)=>Promise<{id:string,url:str
 type Props=EditorProps & DirtyProps & {posts:BlogPost[],publish:(draft:Draft,id?:string)=>Promise<boolean>,remove:(id:string)=>void}
 export function PostEditor({dirtyRef:dirty,posts,publish,remove,busy,notify,uploadImage}:Props){
  const [active,setActive]=useState<BlogPost>(),[version,reset]=useState(0)
- function switchTo(post?:BlogPost){
-  if(dirty.current&&!confirm('放弃尚未保存的文章修改？'))return
+ async function switchTo(post?:BlogPost):Promise<boolean>{
+  if(dirty.current&&!await askConfirm({title:'未保存的文章',message:'当前文章尚未保存，确认放弃修改？',cancelText:'继续编辑',confirmText:'放弃修改',danger:true}))return false
   dirty.current=false;setActive(post);reset(v=>v+1)
   return true
  }
  return <div className="studio grid gap-6 lg:grid-cols-[260px_1fr]">
-  <div className="library min-w-0"><button className="gold w-full" onClick={()=>{if(switchTo()){notify('已切换到新建文章');requestAnimationFrame(()=>document.querySelector<HTMLInputElement>('.writer .headline')?.focus())}}}>＋ 新建文章</button>
+  <div className="library min-w-0"><button className="gold w-full" onClick={async()=>{if(await switchTo()){notify('已切换到新建文章');requestAnimationFrame(()=>document.querySelector<HTMLInputElement>('.writer .headline')?.focus())}}}>＋ 新建文章</button>
    <h3 className="my-4 font-bold">已发布 · {posts.length}</h3>
    {posts.map(p=><div className="library-row" key={p.id}><button aria-pressed={active?.id===p.id} onClick={()=>switchTo(p)}>{p.title}<small>{p.category} · {p.date}</small></button><button className="danger" onClick={()=>remove(p.id)}>删除</button></div>)}
   </div>
   <Writer uploadImage={uploadImage} busy={busy} notify={notify} key={version} post={posts.find(p=>p.id===active?.id)} categories={getCategories(posts).slice(1)} changed={()=>{dirty.current=true}} submit={async draft=>{
    const id=posts.find(p=>p.id===active?.id)?.id
-   if(await publish(draft,id)){dirty.current=false;switchTo()}
+   if(await publish(draft,id)){dirty.current=false;await switchTo()}
   }}/>
  </div>
 }

@@ -2,6 +2,7 @@ import type {WeatherInfo} from './types'
 ﻿import {useState,useEffect,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import './index.css'
+import {askConfirm,ConfirmHost} from './components/PixelConfirm'
 import {PixelGame} from './components/PixelGame'
 import {TopHud} from './components/TopHud'
 import {HeroStage,Search} from './components/HeroStage'
@@ -129,9 +130,9 @@ function App(){
   })
  }
  const day=period==='day',items=filterPosts(query,category,list),count=post?(likes[post.id]||0):0
- function go(v:PageView){
+ async function go(v:PageView){
   if(page==='admin'&&v!=='admin'){
-   if(adminDirty.current&&!confirm('当前有尚未保存的修改，确认放弃并离开？'))return
+   if(adminDirty.current&&!await askConfirm({title:'未保存的修改',message:'当前有尚未保存的修改，确认放弃并离开？',cancelText:'继续编辑',confirmText:'放弃并离开',danger:true}))return
    adminDirty.current=false
    history.replaceState(null,'','/')
   }
@@ -145,6 +146,7 @@ function App(){
  const categoryButtons=categories.map(c=><button key={c} aria-pressed={category===c} onClick={()=>choose(c)}>{c}</button>)
  const sidebar=<SidebarWidgets posts={list} settings={settings} categories={categories} openAll={()=>go('blog')} now={now} category={category} choose={choose}/>
  return <div className={'world '+period}>
+ <ConfirmHost/>
  <FloatingBricks full={page!=='home'}/>
  <TopHud settings={settings} page={page} go={go} period={period} mode={mode} change={change} coins={coins}/>
  <div key={page==='post'?'post-'+post?.id:page} className="page-enter">

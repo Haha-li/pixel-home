@@ -355,3 +355,18 @@ body:has(.game-backdrop[open]){overflow:hidden}
 .game-prompt strong{display:block;color:#ffd65b;letter-spacing:3px;font-size:1.3em}.game-prompt button{pointer-events:auto;color:#251a37;background:#ffda58;padding:3px 14px;margin-top:5px}
 .game-modal p{text-align:center;margin:10px 0 3px;font:500 13px/1.6 system-ui;color:#e2def8}
 @media(max-width:560px){.game-modal{padding:7px;font-size:12px}.game-hud{gap:5px 9px}.game-hud strong{font-size:13px;letter-spacing:0}.game-modal p{font-size:11px}.game-prompt{padding:4px 9px}}
+
+.pixel-confirm{margin:auto;width:min(92vw,400px);max-height:92dvh;padding:0;border:0;background:transparent;color:#282037;overflow:visible}
+.pixel-confirm::backdrop{background:#141028a8;backdrop-filter:blur(3px)}
+.pixel-confirm-box{max-height:92dvh;overflow:auto;background:#fff8e5;border:3px solid #181818;border-radius:8px;box-shadow:6px 6px #181818}
+.pixel-confirm-head,.pixel-confirm-actions{display:flex;align-items:center;gap:12px}
+.pixel-confirm-head{justify-content:space-between;padding:13px 20px;color:#282037;background:#ffd454;border-bottom:3px solid #181818;box-shadow:inset 0 4px #ffffff47}
+.pixel-confirm-head h2{font-size:18px;font-weight:850;letter-spacing:1px}
+.is-danger .pixel-confirm-head{background:#ff9b85}
+.pixel-confirm-body{padding:22px 20px;font:500 16px/1.7 system-ui;overflow-wrap:anywhere}
+.pixel-confirm-actions{justify-content:flex-end;flex-wrap:wrap;padding:0 20px 20px}
+.pixel-confirm-actions button{min-height:42px;padding:7px 16px;border:2px solid #181818;border-radius:5px;background:#fffdf5;font-weight:750;box-shadow:3px 3px #181818}
+.pixel-confirm-actions .gold{background:#ffd454;color:#282037}.pixel-confirm-actions .danger{background:#b93142;color:#fff}
+.pixel-confirm-actions button:hover{filter:brightness(.94)}.pixel-confirm-actions button:active{transform:translate(3px,3px);box-shadow:none}
+.night .pixel-confirm-box{background:#222644;color:#f5f2ff}.night .pixel-confirm-actions button:first-child{background:#41496e;color:#fff}
+.night .pixel-confirm-actions button:focus-visible{outline-color:#ffdc76}
