@@ -1,5 +1,5 @@
 import {COVER_IDS,COVER_LABELS} from '../types'
-﻿import {useRef,useState} from 'react'
+﻿import {useEffect,useRef,useState} from 'react'
 import type {BlogPost,CoverId} from '../types'
 import type {Draft} from '../utils/api'
 import {ALLOWED_IMAGE_TYPES,prepareImageForUpload} from '../utils/image'
@@ -38,6 +38,18 @@ function Writer({post,categories,changed,submit,busy,notify,uploadImage}:WriterP
  const [text,write]=useState(post?.body.join('\n\n')||''),[code,setCode]=useState(post?.code||''),[tip,setTip]=useState(post?.tip||'')
  const ref=useRef<HTMLTextAreaElement>(null),minutes=estimateMinutes(text)
  const fileRef=useRef<HTMLInputElement>(null),[uploading,setUploading]=useState(false)
+ const [imgMenu,setImgMenu]=useState(false),menuRef=useRef<HTMLDivElement>(null)
+ useEffect(()=>{
+  if(!imgMenu)return
+  function outside(e:PointerEvent){if(e.target instanceof Node&&!menuRef.current?.contains(e.target))setImgMenu(false)}
+  function escape(e:KeyboardEvent){if(e.key==='Escape')setImgMenu(false)}
+  document.addEventListener('pointerdown',outside)
+  document.addEventListener('keydown',escape)
+  return ()=>{
+   document.removeEventListener('pointerdown',outside)
+   document.removeEventListener('keydown',escape)
+  }
+ },[imgMenu])
  function replaceSelection(el:HTMLTextAreaElement,content:string,range:[number,number]){
   const {selectionStart:a,selectionEnd:b,scrollTop}=el,pageY=window.scrollY
   write(prev=>prev.slice(0,a)+content+prev.slice(b));changed()
@@ -110,7 +122,13 @@ function Writer({post,categories,changed,submit,busy,notify,uploadImage}:WriterP
   </>}
   <div className={'grid gap-4 '+(view==='分屏预览'?'md:grid-cols-2':'')}>
    {view!=='纯预览'&&<div className="paper"><div className="tools">{tools.map(t=><button key={t[0]} type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>insert(t)}>{t[0]}</button>)}
-     <button type="button" disabled={uploading} onMouseDown={e=>e.preventDefault()} onClick={()=>fileRef.current?.click()}>{uploading?'上传中…':'图片'}</button>
+     <div className="tool-drop" ref={menuRef}>
+      <button type="button" disabled={uploading} aria-expanded={imgMenu} aria-haspopup="menu" onMouseDown={e=>e.preventDefault()} onClick={()=>setImgMenu(v=>!v)}>{uploading?'上传中…':'图片 ▾'}</button>
+      {imgMenu&&<div className="tool-menu" role="menu" aria-label="插入图片">
+       <button type="button" role="menuitem" onMouseDown={e=>e.preventDefault()} onClick={()=>{setImgMenu(false);fileRef.current?.click()}}>上传本地图片</button>
+       <button type="button" role="menuitem" onMouseDown={e=>e.preventDefault()} onClick={()=>{setImgMenu(false);insert(['图片','![','](https://example.com/image.png)'])}}>插入图片链接</button>
+      </div>}
+     </div>
      <input ref={fileRef} type="file" hidden accept={Array.from(ALLOWED_IMAGE_TYPES).join(',')} onChange={e=>{
       const file=e.target.files?.[0];e.target.value=''
       if(file)void handleImage(file)

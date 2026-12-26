@@ -40,6 +40,9 @@ body{font:15px/1.55 system-ui,sans-serif;color:#252035}button,a,select{cursor:po
 .paper{background:#fffdf4;border:2px solid #332e41;border-radius:6px;min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column}
 .tools{display:flex;flex-wrap:wrap;gap:4px;padding:8px;background:#f5efd9;border-bottom:1px solid #b1a88e}
 .tools button{border:0;padding:5px 8px;font-size:14px}
+.tool-drop{position:relative}
+.tool-menu{position:absolute;top:calc(100% + 4px);left:0;z-index:20;min-width:132px;display:grid;gap:2px;padding:4px;background:#fffdf4;border:2px solid #221a30;border-radius:6px;box-shadow:3px 3px 0 #221a30}
+.tool-menu button{width:100%;text-align:left;white-space:nowrap;box-shadow:none}
 .paper textarea{font:16px/1.9 monospace;min-height:420px;flex:1;border:0;padding:18px;margin:0;resize:vertical}
 .preview{padding:20px;max-height:700px;overflow:auto;display:block}.preview .cover{margin:16px 0}
 .md-view{font:17px/1.9 system-ui;overflow-wrap:anywhere}.md-view p{margin:1em 0}
@@ -175,6 +178,7 @@ body{font:15px/1.55 system-ui,sans-serif;color:#252035}button,a,select{cursor:po
 .night blockquote{background:#28243c;border-left:5px solid #dba631}
 .night .search,.night .admin :is(input,textarea,select),.night .token-box{background:#151930;color:#eceef8;border-color:#454e7a;color-scheme:dark}
 .night :is(.skill-tag,.countdown-pill,.stat-bar,.engine-btn,.tools),.night .cat-pills button[aria-pressed=false]{background:#2b3256;color:#eceef8;border-color:#59648c}
+.night .tool-menu{background:#1b2038;border-color:#59648c}
 .night .search .engine-btn{background:#2b3256;color:#eceef8}
 .night :is(.copy strong,.admin-toast,.gold,.bg-amber-300,.search button[type=submit],.search>button,.admin button:hover:not(:disabled),.engine-menu button:hover,.engine-menu button[aria-selected=true],[aria-pressed=true] small){color:#262137}
 .night .admin :is(.back-home,.token-box button){color:#ffe49a}
