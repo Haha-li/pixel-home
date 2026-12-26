@@ -95,18 +95,23 @@ export function Cover({id}:{id:BlogPost['cover']}){return <svg className="cover"
 const platforms=[['brick'],['qblock'],['brick','qblock'],['brick','qblock','brick'],['qblock','brick'],['brick','brick','qblock']] as const
 const bonuses=['coin','cap',null] as const
 export function FloatingBricks({full=false}:{full?:boolean}){
- // 每侧分三段随机取点，避免平台堆叠或随时钟刷新重新排列。
- const [clusters]=useState(()=>Array.from({length:full?14:6},(_,i)=>{
-  const row=platforms[Math.floor(Math.random()*platforms.length)]
-  const bonus=bonuses[Math.floor(Math.random()*bonuses.length)]
-  const offset=1+Math.random()*5.5
-  const style={
-   top:(full?6+Math.floor(i/4)*27:12+Math.floor(i/2)*28)+Math.random()*(full?15:16)+'%',
-   animationDelay:-Math.random()*4+'s',
-   ...(full?{left:(4+(i%4)*26+Math.random()*10)+'%'}:{[i%2?'right':'left']:'min('+offset+'%,calc(50% - 582px - '+row.length+' * var(--brick-size)))'})
-  }
-  return {row,bonus,style}
- }))
+
+ function buildClusters(full:boolean){
+  return Array.from({length:full?14:6},(_,i)=>{
+   const row=platforms[Math.floor(Math.random()*platforms.length)]
+   const bonus=bonuses[Math.floor(Math.random()*bonuses.length)]
+   const offset=1+Math.random()*5.5
+   const style={
+    top:(full?6+Math.floor(i/4)*27:12+Math.floor(i/2)*28)+Math.random()*(full?15:16)+'%',
+    animationDelay:-Math.random()*4+'s',
+    ...(full?{left:(4+(i%4)*26+Math.random()*10)+'%'}:{[i%2?'right':'left']:'min('+offset+'%,calc(50% - 582px - '+row.length+' * var(--brick-size)))'})
+   }
+   return {row,bonus,style}
+  })
+ }
+ // 首页和内页各缓存一套，切换标签时不重新随机。
+ const [all]=useState(()=>({side:buildClusters(false),full:buildClusters(true)}))
+ const clusters=full?all.full:all.side
  return <div className={"bg-bricks"+(full?" full":"")} aria-hidden="true">
   {clusters.map(({row,bonus,style},i)=><div className="brick-cluster" key={i} style={style}>
    {row.map((name,j)=><Icon key={j} name={name}/>)}
