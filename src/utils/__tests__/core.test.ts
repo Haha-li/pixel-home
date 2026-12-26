@@ -154,3 +154,69 @@ it.each([['.post',true],['.links a',true],['.readerbar button',true],['.block-bo
 })
 import {mapWeatherCode} from '../../../functions/api/weather'
 it.each([[0,'clear'],[3,'cloudy'],[61,'rain'],[73,'snow'],[95,'storm']] as const)('天气码 %i 对应 %s',(code,kind)=>expect(mapWeatherCode(code)).toBe(kind))
+
+import {detectImageMime,MAX_IMAGE_BYTES,onRequestPost as upload} from '../../../functions/api/images'
+import {onRequestGet as readImage} from '../../../functions/api/images/[id]'
+import type {PagesContext} from '../../../functions/api/_shared'
+import {isSafeImageUrl} from '../../components/MarkdownView'
+import {prepareImageForUpload} from '../image'
+const png=new Uint8Array([137,80,78,71,13,10,26,10])
+it('站内图片检查文件头',()=>{
+ expect(detectImageMime(png)).toBe('image/png')
+ expect(detectImageMime(new Uint8Array([255,216,255]))).toBe('image/jpeg')
+ expect(detectImageMime(new TextEncoder().encode('GIF89a'))).toBe('image/gif')
+ expect(detectImageMime(new TextEncoder().encode('RIFF1234WEBP'))).toBe('image/webp')
+ for(const s of ['text','<html>','RIFF1234abcd'])expect(detectImageMime(new TextEncoder().encode(s))).toBeNull()
+})
+it('站内图片保留小图并拒绝超限动图',async()=>{
+ const file=new Blob([png],{type:'image/png'})
+ expect(await prepareImageForUpload(file)).toBe(file)
+ await expect(prepareImageForUpload(new Blob([new Uint8Array(MAX_IMAGE_BYTES+1)],{type:'image/gif'}))).rejects.toThrow('750KB')
+})
+it('站内图片仅允许图片语法和安全路径',()=>{
+ const render=(content:string)=>renderToStaticMarkup(createElement(MarkdownView,{content}))
+ expect(isSafeImageUrl('/api/images/abc12345')).toBe(true)
+ expect(render('![截图](/api/images/abc12345)')).toContain('src="/api/images/abc12345"')
+ expect(render('![x](/api/images/../secret) [链接](/api/images/abc12345) ![x](data:image/png;base64,xxx)')).not.toMatch(/href=|src=/)
+})
+function imageDb():PagesContext['env']['DB']{
+ const rows=new Map<string,{mime:string,data:number[]}>()
+ return {batch:async()=>[],prepare(sql){
+  let args:unknown[]=[]
+  return {bind(...values){args=values;return this},all:async()=>({results:[]}),
+   async first<T>(){return (rows.get(String(args[0])) as T|undefined)||null},
+   async run(){
+    if(sql.startsWith('INSERT'))rows.set(String(args[0]),{mime:String(args[1]),data:Array.from(args[2] as Uint8Array)})
+    return {meta:{changes:1}}
+   }}
+ }}
+}
+it('站内图片鉴权、大小、格式、上传和公开读取',async()=>{
+ const env={DB:imageDb(),ADMIN_TOKEN:'test'}
+ const post=(body:BodyInit,type='image/png',token='test')=>upload({env,params:{id:''},request:new Request('https://example.org/api/images',{method:'POST',body,headers:{'Content-Type':type,Authorization:'Bearer '+token}})})
+ const get=(id:string)=>readImage({env,params:{id},request:new Request('https://example.org/api/images/'+id)})
+ // Node 缺少 Workers 的比较方法，仅在此测试中补齐，仍实际比较两份摘要。
+ const subtle=crypto.subtle
+ const compare=(a:ArrayBuffer,b:ArrayBuffer)=>new Uint8Array(a).every((v,i)=>v===new Uint8Array(b)[i])
+ const shim=!('timingSafeEqual' in subtle)
+ if(shim)Object.defineProperty(subtle,'timingSafeEqual',{configurable:true,value:compare})
+ try{
+  expect((await post(png,'image/png','')).status).toBe(401)
+  expect((await post(new Uint8Array(MAX_IMAGE_BYTES+1))).status).toBe(413)
+  expect((await post(png,'image/jpeg')).status).toBe(400)
+  expect((await post('<html>')).status).toBe(400)
+  expect((await post('')).status).toBe(400)
+  const result=await post(png)
+  expect(result.status).toBe(201)
+  const {id,url}=await result.json()
+  expect(url).toBe('/api/images/'+id)
+  const image=await get(id)
+  expect(image.status).toBe(200)
+  expect(image.headers.get('cache-control')).toContain('immutable')
+  expect(image.headers.get('content-type')).toBe('image/png')
+  expect(image.headers.get('x-content-type-options')).toBe('nosniff')
+  expect(new Uint8Array(await image.arrayBuffer())).toEqual(png)
+  expect((await get('missing1')).status).toBe(404)
+  expect((await get('../')).status).toBe(400)
+ }finally{if(shim)Reflect.deleteProperty(subtle,'timingSafeEqual')}
+})

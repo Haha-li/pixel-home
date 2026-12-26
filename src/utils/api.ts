@@ -19,6 +19,15 @@ async function send(path:string,token='',options:{method?:string,data?:unknown}=
  const headers=new Headers({'Content-Type':'application/json'})
  if(token)headers.set('Authorization','Bearer '+token)
  const r=await fetchWithTimeout('/api/'+path,{method:options.method||'POST',headers,body:JSON.stringify(options.data),redirect:'error'})
+ return readResult(r)
+}
+export async function uploadImage(token:string,blob:Blob):Promise<{id:string,url:string}>{
+ const response=await fetchWithTimeout('/api/images',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':blob.type},body:blob,redirect:'error'},20000)
+ const result=await readResult(response)
+ if(!/^[a-f0-9]{32}$/.test(result?.id)||result.url!=='/api/images/'+result.id)throw Error('图片地址无效')
+ return result
+}
+async function readResult(r:Response){
  if(!r.headers.get('content-type')?.includes('application/json'))throw Error(`接口不可用 (${r.status})`)
  const result=await r.json()
  if(!r.ok)throw Error(result.error||`请求失败 (${r.status})`)

@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS images (
+ id TEXT PRIMARY KEY,
+ mime TEXT NOT NULL,
+ data BLOB NOT NULL,
+ created_at INTEGER NOT NULL DEFAULT (unixepoch())
+);

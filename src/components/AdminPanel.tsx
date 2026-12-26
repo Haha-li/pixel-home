@@ -68,7 +68,7 @@ export function AdminPanel({data,refresh,settings,saveLocalSettings,backHome}:{b
  }}/>:section==='links'?<LinksManager links={data.shortcuts} busy={busy}
    reorder={ids=>save(()=>api.reorderShortcuts(token,ids),undefined,'排序')}
    add={(item,form)=>save(()=>api.addShortcut(token,item),form,'添加')}
-   remove={id=>remove(()=>api.deleteShortcut(token,id))}/>:<PostEditor busy={busy} notify={notify} posts={data.posts} remove={id=>remove(()=>api.deletePost(token,id))}
+   remove={id=>remove(()=>api.deleteShortcut(token,id))}/>:<PostEditor uploadImage={file=>api.uploadImage(token,file)} busy={busy} notify={notify} posts={data.posts} remove={id=>remove(()=>api.deletePost(token,id))}
   publish={(draft,id)=>save(()=>id?api.updatePost(token,id,draft):api.createPost(token,draft),undefined,id?'保存':'发布')}/>} 
  </fieldset></main>
 }

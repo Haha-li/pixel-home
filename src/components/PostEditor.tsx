@@ -2,15 +2,17 @@ import {COVER_IDS,COVER_LABELS} from '../types'
 ﻿import {useRef,useState} from 'react'
 import type {BlogPost,CoverId} from '../types'
 import type {Draft} from '../utils/api'
+import {ALLOWED_IMAGE_TYPES,prepareImageForUpload} from '../utils/image'
 import {getCategories} from '../data/posts'
 import {Cover} from './PixelArt'
 import {MarkdownView,estimateMinutes,extractSummary} from './MarkdownView'
 
-const tools=[['H2','## ',''],['H3','### ',''],['加粗','**','**'],['斜体','*','*'],['行内代码','`','`'],['代码块','```\n','\n```'],['引用','> ',''],['列表','- ',''],['链接','[','](https://example.com)'],['图片','![','](https://example.com/image.png)'],['分割线','---','']]
+const tools=[['H2','## ',''],['H3','### ',''],['加粗','**','**'],['斜体','*','*'],['行内代码','`','`'],['代码块','```\n','\n```'],['引用','> ',''],['列表','- ',''],['链接','[','](https://example.com)'],['分割线','---','']]
 import type {Feedback} from './AdminPanel'
 export function publicationSummary(summary:string,text:string,title:string){return summary.trim()||extractSummary(text)||title.trim()}
-type Props=Feedback & {posts:BlogPost[],publish:(draft:Draft,id?:string)=>Promise<boolean>,remove:(id:string)=>void}
-export function PostEditor({posts,publish,remove,busy,notify}:Props){
+type EditorProps=Feedback & {uploadImage:(blob:Blob)=>Promise<{id:string,url:string}>}
+type Props=EditorProps & {posts:BlogPost[],publish:(draft:Draft,id?:string)=>Promise<boolean>,remove:(id:string)=>void}
+export function PostEditor({posts,publish,remove,busy,notify,uploadImage}:Props){
  const [active,setActive]=useState<BlogPost>(),[version,reset]=useState(0)
  const dirty=useRef(false)
  function switchTo(post?:BlogPost){
@@ -23,37 +25,67 @@ export function PostEditor({posts,publish,remove,busy,notify}:Props){
    <h3 className="my-4 font-bold">已发布 · {posts.length}</h3>
    {posts.map(p=><div className="library-row" key={p.id}><button aria-pressed={active?.id===p.id} onClick={()=>switchTo(p)}>{p.title}<small>{p.category} · {p.date}</small></button><button className="danger" onClick={()=>remove(p.id)}>删除</button></div>)}
   </div>
-  <Writer busy={busy} notify={notify} key={version} post={posts.find(p=>p.id===active?.id)} categories={getCategories(posts).slice(1)} changed={()=>{dirty.current=true}} submit={async draft=>{
+  <Writer uploadImage={uploadImage} busy={busy} notify={notify} key={version} post={posts.find(p=>p.id===active?.id)} categories={getCategories(posts).slice(1)} changed={()=>{dirty.current=true}} submit={async draft=>{
    const id=posts.find(p=>p.id===active?.id)?.id
    if(await publish(draft,id)){dirty.current=false;switchTo()}
   }}/>
  </div>
 }
-type WriterProps=Feedback & {post?:BlogPost,categories:string[],changed:()=>void,submit:(draft:Draft)=>Promise<void>}
-function Writer({post,categories,changed,submit,busy,notify}:WriterProps){
+type WriterProps=EditorProps & {post?:BlogPost,categories:string[],changed:()=>void,submit:(draft:Draft)=>Promise<void>}
+function Writer({post,categories,changed,submit,busy,notify,uploadImage}:WriterProps){
  const [view,show]=useState('写作'),[title,setTitle]=useState(post?.title||''),[category,setCategory]=useState(post?.category||'')
  const [cover,setCover]=useState<CoverId>(post?.cover||'cave'),[summary,setSummary]=useState(post?.summary||'')
  const [text,write]=useState(post?.body.join('\n\n')||''),[code,setCode]=useState(post?.code||''),[tip,setTip]=useState(post?.tip||'')
  const ref=useRef<HTMLTextAreaElement>(null),minutes=estimateMinutes(text)
+ const fileRef=useRef<HTMLInputElement>(null),[uploading,setUploading]=useState(false)
+ function replaceSelection(el:HTMLTextAreaElement,content:string,range:[number,number]){
+  const {selectionStart:a,selectionEnd:b,scrollTop}=el,pageY=window.scrollY
+  write(prev=>prev.slice(0,a)+content+prev.slice(b));changed()
+  requestAnimationFrame(()=>{
+   if(ref.current!==el)return
+   el.focus({preventScroll:true})
+   el.setSelectionRange(...range)
+   el.scrollTop=scrollTop
+   if(window.scrollY!==pageY)window.scrollTo(window.scrollX,pageY)
+  })
+ }
+ // 上传期间允许继续写作，完成时以当前编辑器的正文和选区为准。
+ async function handleImage(file:File){
+  if(uploading)return notify('请等当前图片上传完成')
+  setUploading(true);notify('正在上传图片…')
+  try{
+   const {url}=await uploadImage(await prepareImageForUpload(file))
+   const el=ref.current
+   if(!el)return
+   const alt=file.name.replace(/\.[^.]+$/,'').replace(/[\[\]()\r\n]/g,'').trim()||'图片'
+   const {selectionStart:a,selectionEnd:b,value}=el
+   const before=a&&value[a-1]!=='\n'?'\n':''
+   const after=value[b]==='\n'?'':'\n'
+   const content=`${before}![${alt}](${url})${after}`
+   const end=a+content.length
+   replaceSelection(el,content,[end,end]);notify('图片已上传并插入','ok')
+  }catch(error){if(ref.current)notify(String(error),'err')}
+  finally{setUploading(false)}
+ }
+ function receiveImage(data:DataTransfer,event:{preventDefault():void}){
+  const item=Array.from(data.items||[]).find(i=>i.kind==='file'&&i.type.startsWith('image/'))
+  const file=item?.getAsFile()||Array.from(data.files).find(f=>f.type.startsWith('image/'))
+  if(!file)return
+  event.preventDefault();void handleImage(file)
+ }
  function insert([label,left,right]:string[]){
   const el=ref.current
   if(!el)return
-  const scrollTop=el.scrollTop,pageY=window.scrollY
   const a=el.selectionStart,b=el.selectionEnd,selection=text.slice(a,b)
   const block=!right||label==='代码块'
   const prefix=block&&a>0&&text[a-1]!=='\n'?'\n':''
   const suffix=block?'\n':''
   const value=label==='分割线'?'':selection||label
   const start=a+prefix.length+left.length
-  write(text.slice(0,a)+prefix+left+value+right+suffix+text.slice(b));changed();notify('已插入：'+label)
-  requestAnimationFrame(()=>{
-   el.focus({preventScroll:true})
-   el.setSelectionRange(start,start+value.length)
-   el.scrollTop=scrollTop
-   if(window.scrollY!==pageY)window.scrollTo(window.scrollX,pageY)
-  })
+  replaceSelection(el,prefix+left+value+right+suffix,[start,start+value.length]);notify('已插入：'+label)
  }
  function publish(){
+  if(uploading)return notify('请等图片上传完成再保存','err')
   if(!title.trim())return notify('请先填写文章标题','err')
   if(!text.trim())return notify('请先填写正文','err')
   if(!category.trim()||category.trim()==='全部')return notify('请输入有效分类，不能使用“全部”。','err')
@@ -63,7 +95,7 @@ function Writer({post,categories,changed,submit,busy,notify}:WriterProps){
  }
  return <form className="writer min-w-0 grid gap-5" onChange={changed} onSubmit={e=>{e.preventDefault();publish()}}>
   <div className="flex flex-wrap gap-3 items-center"><h2>{post?'编辑文章':'新建文章'}</h2><small className="grow">{text.replace(/\s/g,'').length} 字 · 约 {minutes} 分钟</small>
-  <div className="flex gap-1 flex-wrap">{['写作','分屏预览','纯预览'].map(v=><button key={v} type="button" aria-pressed={view===v} onClick={()=>show(v)}>{v}</button>)}</div></div>
+  <div className="flex gap-1 flex-wrap">{['写作','分屏预览','纯预览'].map(v=><button key={v} type="button" disabled={uploading&&v==='纯预览'} aria-pressed={view===v} onClick={()=>show(v)}>{v}</button>)}</div></div>
   {view!=='纯预览'&&<>
    <input className="headline" aria-label="文章标题" placeholder="写下一个好标题…" value={title} maxLength={160} onChange={e=>setTitle(e.target.value)}/>
    <div className="grid gap-4 md:grid-cols-[1fr_2fr]"><div><label>文章分类<input placeholder="输入或选择分类" value={category} maxLength={32} onChange={e=>setCategory(e.target.value)}/></label>
@@ -77,7 +109,15 @@ function Writer({post,categories,changed,submit,busy,notify}:WriterProps){
     }}>从正文提取 ↗</button></div><p className="text-sm mt-1">用于首页文章卡片，留空时自动截取正文前 90 字。</p><textarea id="summary" rows={2} placeholder="在首页卡片中展示的简短介绍" maxLength={600} value={summary} onChange={e=>setSummary(e.target.value)}/></div>
   </>}
   <div className={'grid gap-4 '+(view==='分屏预览'?'md:grid-cols-2':'')}>
-   {view!=='纯预览'&&<div className="paper"><div className="tools">{tools.map(t=><button key={t[0]} type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>insert(t)}>{t[0]}</button>)}</div><textarea ref={ref} aria-label="Markdown 正文" placeholder="从这里开始写作，支持 Markdown…" value={text} onChange={e=>write(e.target.value)}/></div>}
+   {view!=='纯预览'&&<div className="paper"><div className="tools">{tools.map(t=><button key={t[0]} type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>insert(t)}>{t[0]}</button>)}
+     <button type="button" disabled={uploading} onMouseDown={e=>e.preventDefault()} onClick={()=>fileRef.current?.click()}>{uploading?'上传中…':'图片'}</button>
+     <input ref={fileRef} type="file" hidden accept={Array.from(ALLOWED_IMAGE_TYPES).join(',')} onChange={e=>{
+      const file=e.target.files?.[0];e.target.value=''
+      if(file)void handleImage(file)
+     }}/>
+    </div><textarea ref={ref} aria-label="Markdown 正文" placeholder="从这里开始写作，支持 Markdown，可直接粘贴或拖入图片…"
+     onPaste={e=>receiveImage(e.clipboardData,e)} onDragOver={e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault()}}
+     onDrop={e=>receiveImage(e.dataTransfer,e)} value={text} onChange={e=>write(e.target.value)}/></div>}
    {view!=='写作'&&<div className="paper preview"><h1>{title||'未命名文章'}</h1><small>{category} · {minutes} 分钟</small><Cover id={cover}/><MarkdownView content={text}/>{code&&<pre>{code}</pre>}{tip&&<blockquote>★ {tip}</blockquote>}</div>}
   </div>
   {view!=='纯预览'&&<details><summary>附加内容 · 代码与文末提示（选填）</summary><label>附加代码块<textarea rows={4} value={code} onChange={e=>setCode(e.target.value)}/></label><label>文末提示<input value={tip} onChange={e=>setTip(e.target.value)}/></label></details>}

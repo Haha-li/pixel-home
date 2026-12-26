@@ -6,6 +6,7 @@ export function estimateMinutes(text:string){
  return Math.max(1,Math.ceil(count/300))
 }
 export {safeHttpUrl}
+export function isSafeImageUrl(url:string){return safeHttpUrl(url)||/^\/api\/images\/[a-zA-Z0-9_-]+$/.test(url)}
 export function extractSummary(text:string,max=90){
  const plain=text.replace(/```[\s\S]*?```/g,' ').replace(/!?\[([^\]]*)\]\([^)]*\)/g,'$1')
   .replace(/^(?:#{1,3}|>|[-*]|\d+\.)\s+|^---$/gm,'').replace(/[*`]/g,'').replace(/\s+/g,' ').trim()
@@ -16,7 +17,7 @@ function mark(token:string,key:number){
  if(token.startsWith('*'))return <em key={key}>{token.slice(1,-1)}</em>
  if(token.startsWith('`'))return <code key={key}>{token.slice(1,-1)}</code>
  const split=token.indexOf(']('),label=token.slice(token.indexOf('[')+1,split),url=token.slice(split+2,-1)
- if(!safeHttpUrl(url))return label
+ if(!(token.startsWith('!')?isSafeImageUrl(url):safeHttpUrl(url)))return label
  if(token.startsWith('!'))return <img key={key} alt={label} src={url} loading="lazy" referrerPolicy="no-referrer"/>
  return <a key={key} href={url} target="_blank" rel="noopener noreferrer">{label}</a>
 }
