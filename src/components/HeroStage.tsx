@@ -40,7 +40,9 @@ export function Search({query,filter}:{query:string,filter:(q:string)=>void}){
 }
 export function Block({hit,count}:{hit:()=>void,count:number}){
  const [n,set]=useState(0)
- return <button className="block-box" aria-label="顶砖" onClick={()=>{hit();set(n+1)}}><span key={n} className={n?'bump':''}>?{n>0&&<i className="pop"><Icon name={(['cap','coin','star'] as const)[(n-1)%3]}/>{count%3===1?'+100':'+1UP'}</i>}</span></button>
+ return <button className="block-box" aria-label="顶砖" onClick={()=>{hit();set(n+1)}}><span key={n} className={n?'bump':''}>?
+  {n>0&&<i className="sparks" aria-hidden="true">{[0,1,2,3,4,5].map(i=><em key={i}/>)}</i>}
+  {n>0&&<i className="pop"><Icon name={(['cap','coin','star'] as const)[(n-1)%3]}/>{count%3===1?'+100':'+1UP'}</i>}</span></button>
 }
 function Shortcuts({links}:{links?:ShortcutItem[]}){
  if(!links?.length)return null

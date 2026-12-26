@@ -95,6 +95,7 @@ function App(){
  const categoryButtons=categories.map(c=><button key={c} aria-pressed={category===c} onClick={()=>choose(c)}>{c}</button>)
  const sidebar=<SidebarWidgets posts={list} settings={settings} categories={categories} openAll={()=>go('blog')} now={now} category={category} choose={choose}/>
  return <div className={'world '+period}><TopHud settings={settings} page={page} go={go} period={period} mode={mode} change={change} coins={coins}/>
+ <div key={page==='post'?'post-'+post?.id:page} className="page-enter">
  {page==='home'&&<HeroStage settings={settings} date={now} day={day} filter={filter} query={query} coins={coins} links={cloud?.shortcuts} hit={hit}/>}
  {page==='home'&&<div className="wrap cat-pills mobile-cats flex gap-2 overflow-x-auto pb-1">{categoryButtons}</div>}
  {page==='blog'&&<div className="wrap py-8"><Search query={query} filter={filter}/>
@@ -105,7 +106,8 @@ function App(){
  {page==='post'&&post&&<ArticleReader key={post.id} prev={list[index-1]} next={index>=0?list[index+1]:undefined} onOpen={open} post={post} count={count} like={like} back={()=>go(previous)}/>}
  {(page==='about'||page==='projects')&&<ProjectsAndAbout posts={list} settings={settings} about={page==='about'}/>}
  {page==='admin'&&<AdminPanel backHome={()=>go('home')} settings={settings} saveLocalSettings={saveLocalSettings} data={cloud} refresh={refresh}/>}
- <GroundFooter brandName={settings.brandName}/></div>
+ </div>
+ <GroundFooter showTop={page!=='admin'} brandName={settings.brandName}/></div>
 }
 createRoot(document.getElementById('root')!).render(<App/>)
 
