@@ -116,3 +116,17 @@ it('后台旧快照不会覆盖点赞和金币，仍接收新文章和配置',()
  expect(applyPostLikes(updated,fixtures[0].id,0).posts[0].likes).toBe(1)
  expect(applyCoins(updated,0).coins).toBe(1)
 })
+
+import {moveItem} from '../api'
+import {validateReorderIds} from '../../../functions/api/_shared'
+it('入口前后移动不修改原数组，无效位置保持原顺序',()=>{
+ const ids=[1,2,3]
+ expect(moveItem(ids,2,0)).toEqual([3,1,2])
+ expect(moveItem(ids,0,2)).toEqual([2,3,1])
+ expect(ids).toEqual([1,2,3])
+ for(const index of [-1,0,1.5,3])expect(moveItem(ids,0,index)).toBe(ids)
+})
+it('排序仅接受不重复的正整数 ID',()=>{
+ expect(validateReorderIds([3,2,1])).toBe(true)
+ for(const ids of [null,[],[1,1],[0],[-1],[1.5],['1'],Array.from({length:201},(_,i)=>i+1)])expect(validateReorderIds(ids)).toBe(false)
+})

@@ -49,3 +49,13 @@ export function applyPostLikes(data:Bootstrap,id:string,likes:number):Bootstrap{
 export function applyCoins(data:Bootstrap,coins:number):Bootstrap{
  return {...data,coins:Math.max(data.coins,coins)}
 }
+
+export function moveItem<T>(list:T[],from:number,to:number):T[]{
+ const valid=(i:number)=>Number.isInteger(i)&&i>=0&&i<list.length
+ if(from===to||!valid(from)||!valid(to))return list
+ const result=list.slice()
+ result.splice(from,1)
+ result.splice(to,0,list[from])
+ return result
+}
+export const reorderShortcuts=(token:string,ids:number[])=>send('shortcuts',token,{method:'PUT',data:{ids}})

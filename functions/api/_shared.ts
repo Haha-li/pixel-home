@@ -6,7 +6,10 @@ interface Statement {
  all<T>():Promise<{results:T[]}>
  run():Promise<{meta:{changes:number}}>
 }
-interface D1Database {prepare(sql:string):Statement}
+interface D1Database {
+ prepare(sql:string):Statement
+ batch(stmts:Statement[]):Promise<unknown[]>
+}
 interface Env {DB:D1Database;ADMIN_TOKEN?:string}
 export type PagesContext={env:Env;request:Request;params:{id:string}}
 export function json(data:unknown,status=200){return Response.json(data,{status,headers:{'Cache-Control':'no-store'}})}
@@ -53,4 +56,9 @@ export {validateSettingsInput} from '../../src/data/defaults'
 export async function getSettings(db:D1Database){
  const row=await db.prepare("SELECT value FROM site_meta WHERE key='settings'").first<{value:string}>()
  return row?JSON.parse(row.value):null
+}
+
+export function validateReorderIds(raw:unknown):raw is number[]{
+ if(!Array.isArray(raw)||!raw.length||raw.length>200)return false
+ return raw.every(id=>Number.isSafeInteger(id)&&id>0)&&new Set(raw).size===raw.length
 }

@@ -66,6 +66,7 @@ export function AdminPanel({data,refresh,settings,saveLocalSettings,backHome}:{b
   if(data)return save(()=>api.updateSettings(token,value))
   saveLocalSettings(value);notify('本地设置已应用','ok')
  }}/>:section==='links'?<LinksManager links={data.shortcuts} busy={busy}
+   reorder={ids=>save(()=>api.reorderShortcuts(token,ids),undefined,'排序')}
    add={(item,form)=>save(()=>api.addShortcut(token,item),form,'添加')}
    remove={id=>remove(()=>api.deleteShortcut(token,id))}/>:<PostEditor busy={busy} notify={notify} posts={data.posts} remove={id=>remove(()=>api.deletePost(token,id))}
   publish={(draft,id)=>save(()=>id?api.updatePost(token,id,draft):api.createPost(token,draft),undefined,id?'保存':'发布')}/>} 
@@ -74,9 +75,22 @@ export function AdminPanel({data,refresh,settings,saveLocalSettings,backHome}:{b
 
 type LinksProps={
  links:api.Bootstrap['shortcuts'];busy:string
+ reorder:(ids:number[])=>Promise<boolean>
  add:(item:ShortcutItem,form:HTMLFormElement)=>Promise<boolean>;remove:(id:number)=>void
 }
-function LinksManager({links,busy,add,remove}:LinksProps){
+function LinksManager({links,busy,add,remove,reorder}:LinksProps){
+ const [order,setOrder]=useState(links)
+ const [drag,setDrag]=useState(-1),[target,setTarget]=useState(-1)
+ useEffect(()=>setOrder(links),[links])
+ const preview=api.moveItem(order,drag,target)
+ function endDrag(){setDrag(-1);setTarget(-1)}
+ async function move(from:number,to:number){
+  endDrag()
+  const next=api.moveItem(order,from,to)
+  if(busy||next===order)return
+  setOrder(next)
+  if(!await reorder(next.map(link=>link.id)))setOrder(links)
+ }
  const [name,setName]=useState('')
  const badge=(index:number,label:string)=>['GH','▣','✦','N','✉','▤'][index]||Array.from(label)[0]
  return <div className="links-manager">
@@ -84,7 +98,7 @@ function LinksManager({links,busy,add,remove}:LinksProps){
    <Cover id="starry"/>
    <h2>首页预览 · {links.length} 个入口</h2>
    <div className="links">
-    {links.map((link,i)=><a key={link.id} href={link.url} target="_blank" rel="noreferrer"><b>{badge(i,link.name)}</b>{link.name}</a>)}
+    {preview.map((link,i)=><a key={link.id} href={link.url} target="_blank" rel="noreferrer"><b>{badge(i,link.name)}</b>{link.name}</a>)}
     {name.trim()&&<span className="pending-link"><b>{badge(links.length,name.trim())}</b>{name.trim()}</span>}
    </div>
    {!links.length&&!name.trim()&&<p>在下方输入名称，预览你的第一块快捷砖。</p>}
@@ -98,10 +112,21 @@ function LinksManager({links,busy,add,remove}:LinksProps){
    <label>网站地址<input required type="url" name="url" maxLength={2048} placeholder="https://example.com"/></label>
    <button className="gold">{busy==='添加中…'?busy:'＋ 新增入口'}</button>
   </form>
-  <div className="link-cards">{links.map((link,i)=><div className="admin-box link-card" key={link.id}>
+  {order.length>1&&<p>拖动卡片或使用 ↑ ↓ 调整顺序，松手后自动保存。</p>}
+  <div className="link-cards">{order.map((link,i)=><div key={link.id}
+   className={'admin-box link-card'+(drag===i?' dragging':target===i?' drag-over':'')}
+   draggable={!busy&&order.length>1}
+   onDragStart={e=>{e.dataTransfer.setData('text/plain',String(link.id));e.dataTransfer.effectAllowed='move';setDrag(i)}}
+   onDragOver={e=>{if(drag<0)return;e.preventDefault();e.dataTransfer.dropEffect='move';setTarget(i)}}
+   onDrop={e=>{e.preventDefault();void move(drag,i)}} onDragEnd={endDrag}>
+   <span className="drag-handle" aria-hidden="true">⋮⋮</span>
    <span className="link-badge">{badge(i,link.name)}</span>
-   <div><strong>{link.name}</strong><a href={link.url} target="_blank" rel="noreferrer">{link.url} ↗</a></div>
-   <button className="danger" aria-label={'删除 '+link.name} onClick={()=>remove(link.id)}>删除</button>
+   <div><strong>{link.name}</strong><a draggable={false} href={link.url} target="_blank" rel="noreferrer">{link.url} ↗</a></div>
+   <span className="link-ops">
+    <button type="button" disabled={i===0} aria-label={'前移 '+link.name} onClick={()=>move(i,i-1)}>↑</button>
+    <button type="button" disabled={i===order.length-1} aria-label={'后移 '+link.name} onClick={()=>move(i,i+1)}>↓</button>
+    <button type="button" className="danger" aria-label={'删除 '+link.name} onClick={()=>remove(link.id)}>删除</button>
+   </span>
   </div>)}</div>
  </div>
 }

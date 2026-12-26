@@ -264,3 +264,13 @@ body{font:15px/1.55 system-ui,sans-serif;color:#252035}button,a,select{cursor:po
 @media(prefers-reduced-motion:no-preference){.settings-studio,.links-manager,.friend-card{animation:page-in .18s ease-out}.link-card:hover{transform:translateY(-3px)}}
 @media(max-width:950px){.settings-studio,.add-link{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:650px){.settings-card,.link-cards{grid-template-columns:minmax(0,1fr)}.settings-bar{padding:10px;justify-content:space-between;gap:6px}.settings-bar button{font-size:13px}.link-card{gap:10px;padding:12px}.friend-covers .cover{height:38px}}
+
+.link-card[draggable=true],.drag-handle{cursor:grab}
+.drag-handle{font:bold 18px monospace;letter-spacing:-4px;user-select:none}
+.link-card.dragging{opacity:.45;transform:scale(.98)}
+.link-card.drag-over{outline:3px dashed #cd8600;outline-offset:3px}
+.night .link-card.drag-over{outline-color:#ffce48}
+.link-ops{display:flex;gap:7px;align-items:center}
+.admin .link-ops button{min-width:36px;min-height:36px;padding:4px 8px}
+@media(max-width:900px){.link-card{flex-wrap:wrap}.link-ops{width:100%;justify-content:flex-end}.admin .link-ops button{min-width:44px;min-height:44px}}
+@media(prefers-reduced-motion:reduce){.link-card.dragging{transform:none}}
