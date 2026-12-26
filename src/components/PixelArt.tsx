@@ -94,7 +94,7 @@ export function Cover({id}:{id:BlogPost['cover']}){return <svg className="cover"
 
 const platforms=[['brick'],['qblock'],['brick','qblock'],['brick','qblock','brick'],['qblock','brick'],['brick','brick','qblock']] as const
 const bonuses=['coin','cap',null] as const
-export function FloatingBricks(){
+export function FloatingBricks({full=false}:{full?:boolean}){
  // 每侧分三段随机取点，避免平台堆叠或随时钟刷新重新排列。
  const [clusters]=useState(()=>Array.from({length:6},(_,i)=>{
   const row=platforms[Math.floor(Math.random()*platforms.length)]
@@ -107,7 +107,7 @@ export function FloatingBricks(){
   }
   return {row,bonus,style}
  }))
- return <div className="bg-bricks" aria-hidden="true">
+ return <div className={"bg-bricks"+(full?" full":"")} aria-hidden="true">
   {clusters.map(({row,bonus,style},i)=><div className="brick-cluster" key={i} style={style}>
    {row.map((name,j)=><Icon key={j} name={name}/>)}
    {bonus&&<span><Icon name={bonus} size={22}/></span>}

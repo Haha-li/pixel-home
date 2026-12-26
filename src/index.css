@@ -318,6 +318,7 @@ body{font:15px/1.55 system-ui,sans-serif;color:#252035}button,a,select{cursor:po
 @keyframes distant-bolt{0%,72%,83%,100%{opacity:0}76%{opacity:.68}}
 @media(max-width:650px){.celestial{right:4%;top:48%}.castle-layer{right:2%;height:25%}}
 .world{position:relative;isolation:isolate}
+.bg-bricks.full{top:84px}
 .bg-bricks{position:absolute;top:440px;bottom:80px;left:0;right:0;--brick-size:clamp(16px,calc(14vw - 174px),32px);pointer-events:none;z-index:0;overflow:hidden}
 .world>.page-enter,.world>footer{position:relative;z-index:1}
 .brick-cluster{position:absolute;display:flex;justify-content:center;opacity:.65;filter:drop-shadow(2px 3px 0 #24193638)}

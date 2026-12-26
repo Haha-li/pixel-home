@@ -134,7 +134,7 @@ function App(){
  const categoryButtons=categories.map(c=><button key={c} aria-pressed={category===c} onClick={()=>choose(c)}>{c}</button>)
  const sidebar=<SidebarWidgets posts={list} settings={settings} categories={categories} openAll={()=>go('blog')} now={now} category={category} choose={choose}/>
  return <div className={'world '+period}>
- {page!=='admin'&&<FloatingBricks/>}
+ {page!=='admin'&&<FloatingBricks full={page!=='home'}/>}
  <TopHud settings={settings} page={page} go={go} period={period} mode={mode} change={change} coins={coins}/>
  <div key={page==='post'?'post-'+post?.id:page} className="page-enter">
  {page==='home'&&<HeroStage weather={weather} matchCount={items.length} settings={settings} date={now} day={day} filter={filter} query={query} coins={coins} links={cloud?.shortcuts} hit={hit}/>}
