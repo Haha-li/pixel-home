@@ -325,7 +325,8 @@ body{font:15px/1.55 system-ui,sans-serif;color:#252035}button,a,select{cursor:po
 .day .brick-cluster{opacity:.82}
 .brick-cluster>svg{width:var(--brick-size);height:auto}
 .brick-cluster span{position:absolute;bottom:calc(100% + 6px)}
-@media(max-width:1360px){.bg-bricks{display:none}}
+@media(max-width:1360px){.bg-bricks:not(.full){display:none}}
+.bg-bricks.full{--brick-size:clamp(20px,2vw,32px)}
 @media(prefers-reduced-motion:no-preference){
  .brick-cluster{animation:brick-float 4s ease-in-out infinite alternate}
  .brick-cluster span{animation:brick-float 1.25s ease-in-out infinite alternate}
