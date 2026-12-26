@@ -1,6 +1,6 @@
 ﻿import type {BlogPost,ShortcutItem,SiteSettings} from '../types'
 export type Bootstrap={settings?:Partial<SiteSettings>|null,posts:BlogPost[],shortcuts:(ShortcutItem & {id:number})[],coins:number}
-export type Draft=Omit<BlogPost,'id'|'date'|'likes'>
+export type Draft=Omit<BlogPost,'id'|'likes'>
 // 每次请求独立计时，避免并发请求相互取消。
 async function fetchWithTimeout(url:string,init:RequestInit,ms=12000){
  const controller=new AbortController()

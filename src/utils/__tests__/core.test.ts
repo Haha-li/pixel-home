@@ -226,7 +226,7 @@ async function withCrypto(test:()=>Promise<void>){
 }
 import {cleanupUnusedImages} from '../../../functions/api/_shared'
 import {onRequestDelete as cleanImages} from '../../../functions/api/images'
-it('清理未用图片保护已保存引用、近期上传和未授权访问',async()=>{
+async function testDatabase(){
  const sqlite='node:sqlite',fs='node:fs'
  const {DatabaseSync}=await import(sqlite),{readFileSync}=await import(fs)
  const db=new DatabaseSync(':memory:')
@@ -236,9 +236,44 @@ it('清理未用图片保护已保存引用、近期上传和未授权访问',as
   return {bind(...values){args=values;return this},all:async()=>({results:stmt.all(...args)}),
    first:async()=>stmt.get(...args),run:async()=>({meta:stmt.run(...args)})}
  }}
+ db.exec(readFileSync('migrations/0001_init.sql','utf8'))
+ return {DB,db,readFileSync}
+}
+import {normalizePostDate,listPosts} from '../../../functions/api/_shared'
+import {sortPostsByDate} from '../../data/posts'
+import {onRequestPost as createArticle} from '../../../functions/api/posts'
+import {onRequestPut as editArticle} from '../../../functions/api/posts/[id]'
+it.each(['2026-03-01','2026.03.01','2026-02-29','','乱码'])('发布日期校验 %s',date=>{
+ const valid=['2026-03-01','2026.03.01'].includes(date)
+ expect(normalizePostDate(date)).toBe(valid?'2026.03.01':null)
+ expect(validatePostInput({...fixtures[0],date})).toBe(valid)
+})
+it('发布日期排序稳定且不改动缓存',()=>{
+ const list=['2024.01.01','2026.03.01','2026-03-01'].map((date,id)=>({date,id}))
+ expect(sortPostsByDate(list).map(p=>p.id)).toEqual([1,2,0]);expect(list[0].id).toBe(0)
+})
+it('发布日期写入、修改、兼容旧请求和同日排序',async()=>{
+ const {DB,db}=await testDatabase()
+ const context=(id:string,date?:string)=>({env:{DB,ADMIN_TOKEN:'test'},params:{id},request:new Request('https://example.org/api/posts',{method:id?'PUT':'POST',headers:{Authorization:'Bearer test'},body:JSON.stringify({...fixtures[0],date})})})
+ try{
+  await withCrypto(async()=>{
+   const result=await createArticle(context('','2026-03-01'))
+   expect(result.status).toBe(201)
+   const {id}=await result.json()
+   expect((await listPosts(DB))[0].date).toBe('2026.03.01')
+   expect((await editArticle(context(id,'2025.03.01'))).status).toBe(200)
+   expect((await editArticle(context(id))).status).toBe(200)
+   expect((await listPosts(DB))[0].date).toBe('2025.03.01')
+   db.exec(`INSERT INTO posts(id,title,category,date,summary,body,created_at) VALUES
+    ('a','a','c','2026.01.01','s','[]',2),('b','b','c','2026-01-01','s','[]',2),('c','c','c','2026.01.01','s','[]',1)`)
+   expect((await listPosts(DB)).map(p=>p.id)).toEqual(['b','a','c',id])
+  })
+ }finally{db.close()}
+})
+it('清理未用图片保护已保存引用、近期上传和未授权访问',async()=>{
+ const {DB,db,readFileSync}=await testDatabase()
  const clean=(token:string)=>cleanImages({env:{DB,ADMIN_TOKEN:'test'},params:{id:''},request:new Request('https://example.org/api/images',{method:'DELETE',headers:{Authorization:'Bearer '+token}})})
  try{
-  db.exec(readFileSync('migrations/0001_init.sql','utf8'))
   expect(await cleanupUnusedImages(DB)).toEqual({deleted:0,remaining:0,bytes:0})
   db.exec(readFileSync('migrations/0003_images.sql','utf8'))
   db.exec(`INSERT INTO images(id,mime,data,created_at) VALUES

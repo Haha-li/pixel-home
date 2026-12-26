@@ -1,5 +1,5 @@
 import type {WeatherInfo} from './types'
-﻿import {useState,useEffect,useRef} from 'react'
+﻿import {useState,useEffect,useRef,useMemo} from 'react'
 import {createRoot} from 'react-dom/client'
 import './index.css'
 import {PixelTooltip} from './components/PixelTooltip'
@@ -14,7 +14,7 @@ import {ProjectsAndAbout} from './components/ProjectsAndAbout'
 import {initBumpFx} from './utils/bumpFx'
 import {FloatingBricks,Icon,Landscape} from './components/PixelArt'
 import {ArticleReader} from './components/ArticleReader'
-import {filterPosts,posts,getCategories} from './data/posts'
+import {filterPosts,posts,getCategories,sortPostsByDate} from './data/posts'
 import {labels,getEffectivePeriod} from './utils/theme'
 import {useStore,useUnsavedGuard,validLink} from './utils/storage'
 import {playCoin,playPipe,playPowerUp} from './utils/sound'
@@ -79,6 +79,8 @@ function App(){
  const [localSettings,saveLocalSettings]=useStore('settings',defaultSettings,v=>!!v&&typeof v==='object')
  const settings=mergeSettings(cloud?cloud.settings:localSettings)
  useEffect(()=>{if(cloud!==undefined)document.title=settings.pageTitle},[cloud,settings.pageTitle])
+ const source=cloud?cloud.posts:posts
+ const list=useMemo(()=>sortPostsByDate(source),[source])
  const period=getEffectivePeriod(mode,now)
  if(cloud===undefined||error)return <main className={'world loading-screen '+period}>
   <Landscape weather={weather?.kind}/>
@@ -91,7 +93,7 @@ function App(){
   </div>
   <div className="ground-bar" aria-hidden="true"/>
  </main>
- const list=cloud?cloud.posts:posts,categories=getCategories(list)
+ const categories=getCategories(list)
  const coins=cloud?Math.max(cloud.coins,pending.coins?.target||0):localCoins
  const likes=cloud?Object.fromEntries(list.map(p=>[p.id,Math.max(p.likes||0,pending['post:'+p.id]?.target||0)])):localLikes
  // 各文章和金币独立结算。响应可能乱序，最后一次结算后只显示已确认值。
@@ -161,7 +163,7 @@ function App(){
  {(page==='home'||page==='blog')&&<main className={'wrap board '+(page==='blog'?'blog-view':day?'':'bento')}>{grid}{sidebar}</main>}
  {page==='post'&&post&&<ArticleReader key={post.id} prev={list[index-1]} next={index>=0?list[index+1]:undefined} onOpen={open} post={post} count={count} like={like} back={()=>go(previous)}/>}
  {(page==='about'||page==='projects')&&<ProjectsAndAbout posts={list} settings={settings} about={page==='about'}/>}
- {page==='admin'&&<AdminPanel dirtyRef={adminDirty} backHome={()=>go('home')} settings={settings} saveLocalSettings={saveLocalSettings} data={cloud} refresh={refresh}/>}
+ {page==='admin'&&<AdminPanel dirtyRef={adminDirty} backHome={()=>go('home')} settings={settings} saveLocalSettings={saveLocalSettings} data={cloud?{...cloud,posts:list}:null} refresh={refresh}/>}
  </div>
  {page!=='admin'&&<PixelGame period={period} best={bestScore} onBest={saveBest} onEarnCoins={addCoins}/>}
  <GroundFooter showTop={page!=='admin'} brandName={settings.brandName}/></div>

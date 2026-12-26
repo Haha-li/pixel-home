@@ -1,5 +1,8 @@
 ﻿import type {BlogPost} from '../types'
 export const posts:BlogPost[]=[]
+export function sortPostsByDate<T extends Pick<BlogPost,'date'>>(list:T[]):T[]{
+ return [...list].sort((a,b)=>b.date.replaceAll('-','.').localeCompare(a.date.replaceAll('-','.')))
+}
 export function filterPosts(q:string,category:string,list=posts){return list.filter(p=>(category==='全部'||category===p.category)&&[p.title,p.summary,p.category,...p.body].join(' ').toLowerCase().includes(q.trim().toLowerCase()))}
 
 export function getCategories(list = posts): string[] {

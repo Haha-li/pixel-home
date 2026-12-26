@@ -1,6 +1,7 @@
 import {COVER_IDS,COVER_LABELS,isCustomCover} from '../types'
 ﻿import {useEffect,useRef,useState} from 'react'
 import type {BlogPost,CoverId} from '../types'
+import {getCountdownDays} from '../utils/theme'
 import type {Draft} from '../utils/api'
 import {ALLOWED_IMAGE_TYPES,generatePixelCover,prepareImageForUpload} from '../utils/image'
 import {getCategories} from '../data/posts'
@@ -32,7 +33,12 @@ export function PostEditor({dirtyRef:dirty,posts,publish,remove,busy,notify,uplo
  </div>
 }
 type WriterProps=EditorProps & {post?:BlogPost,categories:string[],changed:()=>void,submit:(draft:Draft)=>Promise<void>}
+function todayInput(){
+ const d=new Date()
+ return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-')
+}
 function Writer({post,categories,changed,submit,busy,notify,uploadImage}:WriterProps){
+ const [date,setDate]=useState(()=>post?.date?post.date.replaceAll('.','-'):todayInput())
  const [view,show]=useState('写作'),[title,setTitle]=useState(post?.title||''),[category,setCategory]=useState(post?.category||'')
  const [cover,setCover]=useState<CoverId>(post?.cover||'cave'),[summary,setSummary]=useState(post?.summary||'')
  const [text,write]=useState(post?.body.join('\n\n')||''),[code,setCode]=useState(post?.code||''),[tip,setTip]=useState(post?.tip||'')
@@ -116,9 +122,10 @@ function Writer({post,categories,changed,submit,busy,notify,uploadImage}:WriterP
   if(!title.trim())return notify('请先填写文章标题','err')
   if(!text.trim())return notify('请先填写正文','err')
   if(!category.trim()||category.trim()==='全部')return notify('请输入有效分类，不能使用“全部”。','err')
+  if(getCountdownDays(date)===null)return notify('请选择有效的发布日期','err')
   const body=text.trim().split('\n\n')
   if(body.some(s=>s.length>50000))return notify('单段不能超过 50000 字，请用空行分段。','err')
-  void submit({title,category,cover,summary:publicationSummary(summary,text,title),body:body.every(s=>s.trim())?body:[text.trim()],minutes,code,tip})
+  void submit({title,category,date:date.replaceAll('-','.'),cover,summary:publicationSummary(summary,text,title),body:body.every(s=>s.trim())?body:[text.trim()],minutes,code,tip})
  }
  return <form className="writer min-w-0 grid gap-5" onChange={changed} onSubmit={e=>{e.preventDefault();publish()}}>
   <div className="flex flex-wrap gap-3 items-center"><h2>{post?'编辑文章':'新建文章'}</h2><small className="grow">{text.replace(/\s/g,'').length} 字 · 约 {minutes} 分钟</small>
@@ -126,7 +133,8 @@ function Writer({post,categories,changed,submit,busy,notify,uploadImage}:WriterP
   {view!=='纯预览'&&<>
    <input className="headline" aria-label="文章标题" placeholder="写下一个好标题…" value={title} maxLength={160} onChange={e=>setTitle(e.target.value)}/>
    <div className="grid gap-4 md:grid-cols-[1fr_2fr]"><div><label>文章分类<input placeholder="输入或选择分类" value={category} maxLength={32} onChange={e=>setCategory(e.target.value)}/></label>
-    <div className="flex flex-wrap gap-2 mt-2">{categories.map(c=><button type="button" key={c} aria-pressed={category===c} onClick={()=>{setCategory(c);changed()}}>{c}</button>)}</div></div>
+    <div className="flex flex-wrap gap-2 mt-2">{categories.map(c=><button type="button" key={c} aria-pressed={category===c} onClick={()=>{setCategory(c);changed()}}>{c}</button>)}</div>
+    <label className="block mt-3">发布日期<input type="date" required value={date} onChange={e=>setDate(e.target.value)}/></label></div>
     <fieldset disabled={generatingCover}><legend>选择封面</legend><div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
      {COVER_IDS.map(id=><button type="button" className="thumb" key={id} aria-pressed={id===cover} onClick={()=>{setCover(id);changed()}}><Cover id={id}/>{COVER_LABELS[id]}</button>)}
      {customCovers.map((id,i)=><button type="button" className="thumb" key={id} aria-pressed={id===cover} onClick={()=>{setCover(id);changed()}}><Cover id={id}/>{customCovers.length>1?`自定义 ${i+1}`:'自定义像素'}</button>)}
@@ -162,7 +170,7 @@ function Writer({post,categories,changed,submit,busy,notify,uploadImage}:WriterP
     </div><textarea ref={ref} aria-label="Markdown 正文" placeholder="从这里开始写作，支持 Markdown，可直接粘贴或拖入图片…"
      onPaste={e=>receiveImage(e.clipboardData,e)} onDragOver={e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault()}}
      onDrop={e=>receiveImage(e.dataTransfer,e)} value={text} onChange={e=>write(e.target.value)}/></div>}
-   {view!=='写作'&&<div className="paper preview"><h1>{title||'未命名文章'}</h1><small>{category} · {minutes} 分钟</small><Cover id={cover}/><MarkdownView content={text}/>{code&&<pre>{code}</pre>}{tip&&<blockquote>★ {tip}</blockquote>}</div>}
+   {view!=='写作'&&<div className="paper preview"><h1>{title||'未命名文章'}</h1><small>{date.replaceAll('-','.')} · {category} · {minutes} 分钟</small><Cover id={cover}/><MarkdownView content={text}/>{code&&<pre>{code}</pre>}{tip&&<blockquote>★ {tip}</blockquote>}</div>}
   </div>
   {view!=='纯预览'&&<details><summary>附加内容 · 代码与文末提示（选填）</summary><label>附加代码块<textarea rows={4} value={code} onChange={e=>setCode(e.target.value)}/></label><label>文末提示<input value={tip} onChange={e=>setTip(e.target.value)}/></label></details>}
   <div className="flex justify-end"><button className="gold">{busy==='删除中…'||!busy?(post?'保存修改':'保存并发布'):busy} ↗</button></div>

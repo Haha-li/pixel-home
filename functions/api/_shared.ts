@@ -1,3 +1,4 @@
+import {getCountdownDays} from '../../src/utils/theme'
 import {isValidCover} from '../../src/types'
 ﻿import type {BlogPost,ShortcutItem} from '../../src/types'
 interface Statement {
@@ -22,7 +23,14 @@ export async function requireAdmin(request:Request,env:Env){
  return null
 }
 function text(v:unknown,max:number){return typeof v==='string'&&v.trim().length>0&&v.length<=max}
+export function normalizePostDate(value:unknown):string|null{
+ if(typeof value!=='string')return null
+ const iso=value.trim().replaceAll('.','-')
+ if(getCountdownDays(iso)===null)return null
+ return iso.replaceAll('-','.')
+}
 export function validatePostInput(p:Partial<BlogPost>){
+ if(p?.date!==undefined&&normalizePostDate(p.date)===null)return false
  if(!p||!text(p.title,160)||!text(p.category,32)||p.category?.trim()==='全部')return false
  if(!text(p.summary,600)||!isValidCover(p.cover))return false
  if(!Number.isInteger(p.minutes)||Number(p.minutes)<1||Number(p.minutes)>999)return false
@@ -44,7 +52,7 @@ export async function input(request:Request){
  try{return JSON.parse(raw)}catch(error){if(error instanceof SyntaxError)return null;throw error}
 }
 export async function listPosts(db:D1Database){
- const rows=await db.prepare('SELECT * FROM posts ORDER BY created_at DESC,rowid DESC').all<BlogPost & {body:string}>()
+ const rows=await db.prepare("SELECT * FROM posts ORDER BY replace(date, '-', '.') DESC, created_at DESC, rowid DESC").all<BlogPost & {body:string}>()
  return rows.results.map(p=>({...p,body:JSON.parse(p.body)}))
 }
 export async function listLinks(db:D1Database){return (await db.prepare('SELECT id,name,url FROM shortcuts ORDER BY sort_order,id').all<ShortcutItem>()).results}
