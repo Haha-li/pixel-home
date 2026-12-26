@@ -1,5 +1,5 @@
 import type {WeatherInfo} from './types'
-﻿import {useState,useEffect} from 'react'
+﻿import {useState,useEffect,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import './index.css'
 import {PixelGame} from './components/PixelGame'
@@ -14,7 +14,7 @@ import {FloatingBricks,Icon,Landscape} from './components/PixelArt'
 import {ArticleReader} from './components/ArticleReader'
 import {filterPosts,posts,getCategories} from './data/posts'
 import {labels,getEffectivePeriod} from './utils/theme'
-import {useStore,validLink} from './utils/storage'
+import {useStore,useUnsavedGuard,validLink} from './utils/storage'
 import {playCoin,playPipe,playPowerUp} from './utils/sound'
 import type {PageView,ThemeMode,BlogPost} from './types'
 import {AdminPanel} from './components/AdminPanel'
@@ -44,6 +44,8 @@ function writeBootstrapCache(data:Bootstrap){
  catch(error){console.warn('无法缓存首屏数据',error)}
 }
 function App(){
+ const adminDirty=useRef(false)
+ useUnsavedGuard(adminDirty)
  useEffect(initBumpFx,[])
  const [weather,setWeather]=useState<WeatherInfo|null>(null)
  useEffect(()=>{
@@ -127,7 +129,14 @@ function App(){
   })
  }
  const day=period==='day',items=filterPosts(query,category,list),count=post?(likes[post.id]||0):0
- function go(v:PageView){if(page==='admin')history.replaceState(null,'','/');setPage(v);window.scrollTo(0,0)}
+ function go(v:PageView){
+  if(page==='admin'&&v!=='admin'){
+   if(adminDirty.current&&!confirm('当前有尚未保存的修改，确认放弃并离开？'))return
+   adminDirty.current=false
+   history.replaceState(null,'','/')
+  }
+  setPage(v);window.scrollTo(0,0)
+ }
  const index=post?list.findIndex(p=>p.id===post.id):-1
  function open(p:BlogPost){if(page!=='post')remember(page);select(p);go('post')}
  const visibleItems=page==='home'?items.slice(0,6):items
@@ -136,7 +145,7 @@ function App(){
  const categoryButtons=categories.map(c=><button key={c} aria-pressed={category===c} onClick={()=>choose(c)}>{c}</button>)
  const sidebar=<SidebarWidgets posts={list} settings={settings} categories={categories} openAll={()=>go('blog')} now={now} category={category} choose={choose}/>
  return <div className={'world '+period}>
- {page!=='admin'&&<FloatingBricks full={page!=='home'}/>}
+ <FloatingBricks full={page!=='home'}/>
  <TopHud settings={settings} page={page} go={go} period={period} mode={mode} change={change} coins={coins}/>
  <div key={page==='post'?'post-'+post?.id:page} className="page-enter">
  {page==='home'&&<HeroStage weather={weather} matchCount={items.length} settings={settings} date={now} day={day} filter={filter} query={query} coins={coins} links={cloud?.shortcuts} hit={hit}/>}
@@ -148,7 +157,7 @@ function App(){
  {(page==='home'||page==='blog')&&<main className={'wrap board '+(page==='blog'?'blog-view':day?'':'bento')}>{grid}{sidebar}</main>}
  {page==='post'&&post&&<ArticleReader key={post.id} prev={list[index-1]} next={index>=0?list[index+1]:undefined} onOpen={open} post={post} count={count} like={like} back={()=>go(previous)}/>}
  {(page==='about'||page==='projects')&&<ProjectsAndAbout posts={list} settings={settings} about={page==='about'}/>}
- {page==='admin'&&<AdminPanel backHome={()=>go('home')} settings={settings} saveLocalSettings={saveLocalSettings} data={cloud} refresh={refresh}/>}
+ {page==='admin'&&<AdminPanel dirtyRef={adminDirty} backHome={()=>go('home')} settings={settings} saveLocalSettings={saveLocalSettings} data={cloud} refresh={refresh}/>}
  </div>
  {page!=='admin'&&<PixelGame period={period} best={bestScore} onBest={saveBest} onEarnCoins={addCoins}/>}
  <GroundFooter showTop={page!=='admin'} brandName={settings.brandName}/></div>

@@ -1,7 +1,6 @@
 import {COVER_IDS,COVER_LABELS,isCustomCover} from '../types'
 ﻿import {useEffect,useRef,useState} from 'react'
 import type {BlogPost,CoverId} from '../types'
-import {useUnsavedGuard} from '../utils/storage'
 import type {Draft} from '../utils/api'
 import {ALLOWED_IMAGE_TYPES,generatePixelCover,prepareImageForUpload} from '../utils/image'
 import {getCategories} from '../data/posts'
@@ -9,14 +8,12 @@ import {Cover} from './PixelArt'
 import {MarkdownView,estimateMinutes,extractSummary} from './MarkdownView'
 
 const tools=[['H2','## ',''],['H3','### ',''],['加粗','**','**'],['斜体','*','*'],['行内代码','`','`'],['代码块','```\n','\n```'],['引用','> ',''],['列表','- ',''],['链接','[','](https://example.com)'],['分割线','---','']]
-import type {Feedback} from './AdminPanel'
+import type {DirtyProps,Feedback} from './AdminPanel'
 export function publicationSummary(summary:string,text:string,title:string){return summary.trim()||extractSummary(text)||title.trim()}
 type EditorProps=Feedback & {uploadImage:(blob:Blob)=>Promise<{id:string,url:string}>}
-type Props=EditorProps & {posts:BlogPost[],publish:(draft:Draft,id?:string)=>Promise<boolean>,remove:(id:string)=>void}
-export function PostEditor({posts,publish,remove,busy,notify,uploadImage}:Props){
+type Props=EditorProps & DirtyProps & {posts:BlogPost[],publish:(draft:Draft,id?:string)=>Promise<boolean>,remove:(id:string)=>void}
+export function PostEditor({dirtyRef:dirty,posts,publish,remove,busy,notify,uploadImage}:Props){
  const [active,setActive]=useState<BlogPost>(),[version,reset]=useState(0)
- const dirty=useRef(false)
- useUnsavedGuard(dirty)
  function switchTo(post?:BlogPost){
   if(dirty.current&&!confirm('放弃尚未保存的文章修改？'))return
   dirty.current=false;setActive(post);reset(v=>v+1)

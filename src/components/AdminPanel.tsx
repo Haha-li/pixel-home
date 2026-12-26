@@ -1,5 +1,4 @@
 import {COVER_IDS,COVER_LABELS,isCustomCover} from '../types'
-import {useUnsavedGuard} from '../utils/storage'
 import {generatePixelCover} from '../utils/image'
 ﻿import {useEffect,useRef,useState} from 'react'
 import {defaultSettings,textLimits,validateSettingsInput} from '../data/defaults'
@@ -10,7 +9,8 @@ import {Cover,Icon,shortcutIcon} from './PixelArt'
 import {PostEditor} from './PostEditor'
 type Notice={text:string,kind:'ok'|'err'|'info'}
 export type Feedback={busy:string,notify:(text:string,kind?:Notice['kind'])=>void}
-export function AdminPanel({data,refresh,settings,saveLocalSettings,backHome}:{backHome:()=>void,settings:SiteSettings,saveLocalSettings:(s:SiteSettings)=>void,data:api.Bootstrap|null,refresh:()=>Promise<void>}){
+export type DirtyProps={dirtyRef:{current:boolean}}
+export function AdminPanel({dirtyRef,data,refresh,settings,saveLocalSettings,backHome}:DirtyProps & {backHome:()=>void,settings:SiteSettings,saveLocalSettings:(s:SiteSettings)=>void,data:api.Bootstrap|null,refresh:()=>Promise<void>}){
  const [token,setToken]=useState(''),[busy,setBusy]=useState(''),[message,report]=useState<Notice>()
  function notify(text:string,kind:Notice['kind']='info'){report({text,kind})}
  useEffect(()=>{
@@ -19,6 +19,16 @@ export function AdminPanel({data,refresh,settings,saveLocalSettings,backHome}:{b
   return ()=>clearTimeout(timer)
  },[message])
  const [section,tab]=useState('settings')
+ function confirmLeave(){
+  if(!dirtyRef.current)return true
+  if(!confirm('当前有尚未保存的修改，确认放弃？'))return false
+  dirtyRef.current=false
+  return true
+ }
+ function switchSection(next:string){
+  if(next===section||!confirmLeave())return
+  tab(next)
+ }
  async function run(task:()=>Promise<void>,label='验证中…'){
   setBusy(label);report(undefined)
   try{await task();return true}catch(error){notify(String(error),'err');return false}finally{setBusy('')}
@@ -68,26 +78,26 @@ export function AdminPanel({data,refresh,settings,saveLocalSettings,backHome}:{b
  return <main className="admin wrap pixel-card p-6 my-8 [&_input]:border [&_textarea]:border [&_select]:border [&_button]:border-2 [&_button]:px-3 [&_button]:py-1 [&_input]:p-2 [&_textarea]:p-2 [&_input]:bg-white [&_textarea]:bg-white">
  {toast}
  <fieldset disabled={!!busy} onInvalid={e=>notify((e.target as HTMLInputElement).validationMessage,'err')} className="min-w-0">
- <div className="admin-header"><h1><Icon name="hero"/>控制台</h1><button aria-pressed={section==='settings'} onClick={()=>tab('settings')}>站点设置</button>
- {data&&<><button aria-pressed={section==='posts'} onClick={()=>tab('posts')}>文章管理</button><button aria-pressed={section==='links'} onClick={()=>tab('links')}>快捷入口</button><button type="button" onClick={cleanupImages}>清理未用图片</button><button onClick={()=>{notify('已退出登录');setVisible(false);setToken('');sessionStorage.removeItem('pixel-admin')}}>退出登录</button></>}</div>
+ <div className="admin-header"><h1><Icon name="hero"/>控制台</h1><button aria-pressed={section==='settings'} onClick={()=>switchSection('settings')}>站点设置</button>
+ {data&&<><button aria-pressed={section==='posts'} onClick={()=>switchSection('posts')}>文章管理</button><button aria-pressed={section==='links'} onClick={()=>switchSection('links')}>快捷入口</button><button type="button" onClick={cleanupImages}>清理未用图片</button><button onClick={()=>{if(!confirmLeave())return;notify('已退出登录');setVisible(false);setToken('');sessionStorage.removeItem('pixel-admin')}}>退出登录</button></>}</div>
  {!data&&<p className="mb-4 text-sm text-stone-600">离线预览 · 当前修改仅保存在本机浏览器</p>}
-  {section==='settings'||!data?<SettingsForm uploadImage={data?file=>api.uploadImage(token,file):undefined} busy={busy} notify={notify} settings={settings} submit={value=>{
+  {section==='settings'||!data?<SettingsForm dirtyRef={dirtyRef} uploadImage={data?file=>api.uploadImage(token,file):undefined} busy={busy} notify={notify} settings={settings} submit={value=>{
   if(data)return save(()=>api.updateSettings(token,value))
   saveLocalSettings(value);notify('本地设置已应用','ok');return true
- }}/>:section==='links'?<LinksManager links={data.shortcuts} busy={busy}
+ }}/>:section==='links'?<LinksManager dirtyRef={dirtyRef} links={data.shortcuts} busy={busy}
    reorder={ids=>save(()=>api.reorderShortcuts(token,ids),undefined,'排序')}
    add={(item,form)=>save(()=>api.addShortcut(token,item),form,'添加')}
-   remove={id=>remove(()=>api.deleteShortcut(token,id))}/>:<PostEditor uploadImage={file=>api.uploadImage(token,file)} busy={busy} notify={notify} posts={data.posts} remove={id=>remove(()=>api.deletePost(token,id))}
+   remove={id=>remove(()=>api.deleteShortcut(token,id))}/>:<PostEditor dirtyRef={dirtyRef} uploadImage={file=>api.uploadImage(token,file)} busy={busy} notify={notify} posts={data.posts} remove={id=>remove(()=>api.deletePost(token,id))}
   publish={(draft,id)=>save(()=>id?api.updatePost(token,id,draft):api.createPost(token,draft),undefined,id?'保存':'发布')}/>} 
  </fieldset></main>
 }
 
-type LinksProps={
+type LinksProps=DirtyProps & {
  links:api.Bootstrap['shortcuts'];busy:string
  reorder:(ids:number[])=>Promise<boolean>
  add:(item:ShortcutItem,form:HTMLFormElement)=>Promise<boolean>;remove:(id:number)=>void
 }
-function LinksManager({links,busy,add,remove,reorder}:LinksProps){
+function LinksManager({dirtyRef,links,busy,add,remove,reorder}:LinksProps){
  const [order,setOrder]=useState(links)
  const [drag,setDrag]=useState(-1),[target,setTarget]=useState(-1)
  useEffect(()=>setOrder(links),[links])
@@ -111,10 +121,10 @@ function LinksManager({links,busy,add,remove,reorder}:LinksProps){
    </div>
    {!links.length&&!name.trim()&&<p>在下方输入名称，预览你的第一块快捷砖。</p>}
   </section>
-  <form className="admin-box add-link" onSubmit={async e=>{
+  <form className="admin-box add-link" onChange={()=>{dirtyRef.current=true}} onSubmit={async e=>{
    e.preventDefault()
    const form=e.currentTarget,url=String(new FormData(form).get('url'))
-   if(await add({name:name.trim(),url},form))setName('')
+   if(await add({name:name.trim(),url},form)){setName('');dirtyRef.current=false}
   }}>
    <label>入口名称<input required maxLength={16} value={name} onChange={e=>setName(e.target.value)} placeholder="例如：我的笔记"/></label>
    <label>网站地址<input required type="url" name="url" maxLength={2048} placeholder="https://example.com"/></label>
@@ -139,9 +149,7 @@ function LinksManager({links,busy,add,remove,reorder}:LinksProps){
  </div>
 }
 
-function SettingsForm({settings,submit,busy,notify,uploadImage}:Feedback & {uploadImage?:(blob:Blob)=>Promise<{id:string,url:string}>,settings:SiteSettings,submit:(s:SiteSettings)=>Promise<boolean>|boolean}){
- const dirty=useRef(false)
- useUnsavedGuard(dirty)
+function SettingsForm({dirtyRef:dirty,settings,submit,busy,notify,uploadImage}:Feedback & DirtyProps & {uploadImage?:(blob:Blob)=>Promise<{id:string,url:string}>,settings:SiteSettings,submit:(s:SiteSettings)=>Promise<boolean>|boolean}){
  const [customCovers,setCustomCovers]=useState<CoverId[][]>(()=>settings.projects.map(p=>isCustomCover(p.cover)?[p.cover]:[]))
  const [coverBusy,setCoverBusy]=useState(-1),coverTarget=useRef(-1),coverInput=useRef<HTMLInputElement>(null)
  async function uploadCover(file:File){
