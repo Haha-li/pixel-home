@@ -8,11 +8,15 @@
  return 'data:image/svg+xml,'+encodeURIComponent(svg)
 }
 
+const impact=102
+const navSelectors='header nav button, header .brand, .post, .more-posts, .post-pager button, .readerbar button, .links a, a[href="/admin"]'
+export function isNavTrigger(el:Pick<Element,'matches'>){return el.matches(navSelectors)}
+function plainClick(e:MouseEvent){return e.button===0&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey}
 function burst(fx:HTMLElement){
  for(const [x,y] of [[-30,-18],[30,-18],[-25,15],[25,15]]){
   const spark=document.createElement('i')
   fx.append(spark)
-  spark.animate([{opacity:1,transform:'translate(0,0)'},{opacity:0,transform:`translate(${x}px,${y}px)`}],{delay:140,duration:280})
+  spark.animate([{opacity:1,transform:'translate(0,0)'},{opacity:0,transform:`translate(${x}px,${y}px)`}],{delay:impact,duration:200})
  }
 }
 
@@ -23,10 +27,21 @@ export function initBumpFx(){
  style.setProperty('--cursor-hero',`url("${heroCursorUri(false)}") 16 1`)
  style.setProperty('--cursor-jump',`url("${jump}") 16 1`)
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ const pending=new WeakSet<HTMLElement>(),replaying=new WeakSet<HTMLElement>()
+ let disposed=false
  function click(event:MouseEvent){
   if(reduced.matches||!(event.target instanceof Element))return
-  const button=event.target.closest<HTMLElement>('.world button:enabled,.world .links a')
-  if(!button?.animate||button.closest('.world')?.querySelector('.admin'))return
+  const button=event.target.closest<HTMLElement>('.world button:enabled,.world .links a,.world a[href="/admin"]')
+  if(!button?.animate||replaying.delete(button))return
+  if(button.matches('.hero-idle')||button.closest('.world')?.querySelector('.admin'))return
+  if(!plainClick(event))return
+  const navigate=isNavTrigger(button)
+  if(navigate){
+   event.preventDefault()
+   event.stopImmediatePropagation()
+   if(pending.has(button))return
+   pending.add(button)
+  }
   const rect=button.getBoundingClientRect()
   const fx=document.createElement('span')
   fx.className='bump-fx'
@@ -40,17 +55,25 @@ export function initBumpFx(){
   const motion=hero.animate([
    {transform:'translateY(42px)',opacity:0},
    {transform:'translateY(20px)',opacity:1,offset:.13},
-   {transform:'translateY(0)',opacity:1,offset:.3},
-   {transform:'translateY(-7px)',opacity:1,offset:.43},
+   {transform:'translateY(0)',opacity:1,offset:.32},
+   {transform:'translateY(-7px)',opacity:1,offset:.48},
    {transform:'translateY(10px)',opacity:1,offset:.73},
    {transform:'translateY(44px)',opacity:0}
-  ],460)
-  motion.onfinish=motion.oncancel=()=>fx.remove()
-  button.animate([{transform:'translateY(0)'},{transform:'translateY(-7px)',offset:.32},{transform:'translateY(0)'}],{duration:190,delay:138})
+  ],320)
+  const cleanup=()=>{fx.remove();pending.delete(button)}
+  motion.oncancel=cleanup
+  motion.onfinish=()=>{
+   cleanup()
+   if(!navigate||disposed||!button.isConnected)return
+   replaying.add(button)
+   try{button.click()}finally{replaying.delete(button)}
+  }
+  button.animate([{transform:'translateY(0)'},{transform:'translateY(-7px)',offset:.32},{transform:'translateY(0)'}],{duration:160,delay:impact})
   burst(fx)
  }
  document.addEventListener('click',click,true)
  return ()=>{
+  disposed=true
   document.removeEventListener('click',click,true)
   style.removeProperty('--cursor-hero')
   style.removeProperty('--cursor-jump')

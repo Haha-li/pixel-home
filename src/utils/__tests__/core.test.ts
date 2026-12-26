@@ -148,3 +148,7 @@ it('光标为两种不同姿势的内联像素 SVG',()=>{
   expect(decodeURIComponent(uri.split(',')[1])).toMatch(/^<svg .*width="32" height="32"[\s\S]*<\/svg>$/)
  }
 })
+import {isNavTrigger} from '../bumpFx'
+it.each([['.post',true],['.links a',true],['.readerbar button',true],['.block-box',false],['.hero-idle',false]] as const)('顶击导航分类 %s',(selector,expected)=>{
+ expect(isNavTrigger({matches:css=>css.split(', ').includes(selector)})).toBe(expected)
+})
