@@ -35,6 +35,13 @@ export function AdminPanel({data,refresh,settings,saveLocalSettings,backHome}:{b
   try{await refresh()}catch(error){throw Error('已写入，请刷新页面核对：'+String(error))}
   notify(label+'成功','ok')
  },label+'中…')}
+ function cleanupImages(){
+  if(!confirm('将永久删除所有未被已保存文章和友链使用的图片，包括未保存草稿中的图片。请先保存所有草稿，确认继续？'))return
+  void run(async()=>{
+   const r=await api.cleanupImages(token)
+   notify(`已清理 ${r.deleted} 张未用图片，当前剩余 ${r.remaining} 张（约 ${Math.ceil(r.bytes/1024)} KB）`,'ok')
+  },'清理中…')
+ }
  function remove(task:()=>Promise<unknown>){if(confirm('确认永久删除这条记录？'))void save(task,undefined,'删除')}
 
  const [visible,setVisible]=useState(false)
@@ -61,7 +68,7 @@ export function AdminPanel({data,refresh,settings,saveLocalSettings,backHome}:{b
  {toast}
  <fieldset disabled={!!busy} onInvalid={e=>notify((e.target as HTMLInputElement).validationMessage,'err')} className="min-w-0">
  <div className="admin-header"><h1><Icon name="hero"/>控制台</h1><button aria-pressed={section==='settings'} onClick={()=>tab('settings')}>站点设置</button>
- {data&&<><button aria-pressed={section==='posts'} onClick={()=>tab('posts')}>文章管理</button><button aria-pressed={section==='links'} onClick={()=>tab('links')}>快捷入口</button><button onClick={()=>{notify('已退出登录');setVisible(false);setToken('');sessionStorage.removeItem('pixel-admin')}}>退出登录</button></>}</div>
+ {data&&<><button aria-pressed={section==='posts'} onClick={()=>tab('posts')}>文章管理</button><button aria-pressed={section==='links'} onClick={()=>tab('links')}>快捷入口</button><button type="button" onClick={cleanupImages}>清理未用图片</button><button onClick={()=>{notify('已退出登录');setVisible(false);setToken('');sessionStorage.removeItem('pixel-admin')}}>退出登录</button></>}</div>
  {!data&&<p className="mb-4 text-sm text-stone-600">离线预览 · 当前修改仅保存在本机浏览器</p>}
   {section==='settings'||!data?<SettingsForm uploadImage={data?file=>api.uploadImage(token,file):undefined} busy={busy} notify={notify} settings={settings} submit={value=>{
   if(data)return save(()=>api.updateSettings(token,value))

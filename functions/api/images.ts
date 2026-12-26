@@ -1,4 +1,5 @@
-import {admin,json,type PagesContext} from './_shared'
+import {admin,cleanupUnusedImages,json,type PagesContext} from './_shared'
+export function onRequestDelete(c:PagesContext){return admin(c,async()=>json(await cleanupUnusedImages(c.env.DB)))}
 import {MAX_IMAGE_BYTES} from '../../src/utils/image'
 export {MAX_IMAGE_BYTES}
 

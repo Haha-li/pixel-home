@@ -36,6 +36,7 @@ async function readResult(r:Response){
 export const verifyAdminToken=(t:string)=>send('auth/verify',t)
 export const createPost=(t:string,data:Draft)=>send('posts',t,{data})
 export const updatePost=(t:string,id:string,data:Draft)=>send('posts/'+encodeURIComponent(id),t,{method:'PUT',data})
+export const cleanupImages=(token:string):Promise<{deleted:number,remaining:number,bytes:number}>=>send('images',token,{method:'DELETE'})
 export const deletePost=(t:string,id:string)=>send('posts/'+encodeURIComponent(id),t,{method:'DELETE'})
 export const addShortcut=(t:string,data:ShortcutItem)=>send('shortcuts',t,{data})
 export const deleteShortcut=(t:string,id:number)=>send('shortcuts/'+id,t,{method:'DELETE'})

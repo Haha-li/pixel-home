@@ -195,13 +195,9 @@ it('站内图片鉴权、大小、格式、上传和公开读取',async()=>{
  const env={DB:imageDb(),ADMIN_TOKEN:'test'}
  const post=(body:BodyInit,type='image/png',token='test')=>upload({env,params:{id:''},request:new Request('https://example.org/api/images',{method:'POST',body,headers:{'Content-Type':type,Authorization:'Bearer '+token}})})
  const get=(id:string)=>readImage({env,params:{id},request:new Request('https://example.org/api/images/'+id)})
- // Node 缺少 Workers 的比较方法，仅在此测试中补齐，仍实际比较两份摘要。
- const subtle=crypto.subtle
- const compare=(a:ArrayBuffer,b:ArrayBuffer)=>new Uint8Array(a).every((v,i)=>v===new Uint8Array(b)[i])
- const shim=!('timingSafeEqual' in subtle)
- if(shim)Object.defineProperty(subtle,'timingSafeEqual',{configurable:true,value:compare})
- try{
+ await withCrypto(async()=>{
   expect((await post(png,'image/png','')).status).toBe(401)
+
   expect((await post(new Uint8Array(MAX_IMAGE_BYTES+1))).status).toBe(413)
   expect((await post(png,'image/jpeg')).status).toBe(400)
   expect((await post('<html>')).status).toBe(400)
@@ -218,7 +214,47 @@ it('站内图片鉴权、大小、格式、上传和公开读取',async()=>{
   expect(new Uint8Array(await image.arrayBuffer())).toEqual(png)
   expect((await get('missing1')).status).toBe(404)
   expect((await get('../')).status).toBe(400)
- }finally{if(shim)Reflect.deleteProperty(subtle,'timingSafeEqual')}
+ })
+})
+// 仅在串行接口测试内补齐 Workers 的摘要比较方法。
+async function withCrypto(test:()=>Promise<void>){
+ const subtle=crypto.subtle
+ if('timingSafeEqual' in subtle)return test()
+ const compare=(a:ArrayBuffer,b:ArrayBuffer)=>new Uint8Array(a).every((v,i)=>v===new Uint8Array(b)[i])
+ Object.defineProperty(subtle,'timingSafeEqual',{configurable:true,value:compare})
+ try{await test()}finally{Reflect.deleteProperty(subtle,'timingSafeEqual')}
+}
+import {cleanupUnusedImages} from '../../../functions/api/_shared'
+import {onRequestDelete as cleanImages} from '../../../functions/api/images'
+it('清理未用图片保护已保存引用、近期上传和未授权访问',async()=>{
+ const sqlite='node:sqlite',fs='node:fs'
+ const {DatabaseSync}=await import(sqlite),{readFileSync}=await import(fs)
+ const db=new DatabaseSync(':memory:')
+ const DB:PagesContext['env']['DB']={batch:async()=>[],prepare(sql){
+  const stmt=db.prepare(sql)
+  let args:unknown[]=[]
+  return {bind(...values){args=values;return this},all:async()=>({results:stmt.all(...args)}),
+   first:async()=>stmt.get(...args),run:async()=>({meta:stmt.run(...args)})}
+ }}
+ const clean=(token:string)=>cleanImages({env:{DB,ADMIN_TOKEN:'test'},params:{id:''},request:new Request('https://example.org/api/images',{method:'DELETE',headers:{Authorization:'Bearer '+token}})})
+ try{
+  db.exec(readFileSync('migrations/0001_init.sql','utf8'))
+  expect(await cleanupUnusedImages(DB)).toEqual({deleted:0,remaining:0,bytes:0})
+  db.exec(readFileSync('migrations/0003_images.sql','utf8'))
+  db.exec(`INSERT INTO images(id,mime,data,created_at) VALUES
+   ('cover001','image/png',zeroblob(1),0),('body0001','image/png',zeroblob(2),0),
+   ('friend01','image/png',zeroblob(4),0),('unused01','image/png',zeroblob(8),0),('recent01','image/png',zeroblob(16),unixepoch());
+   INSERT INTO posts(id,title,category,date,summary,cover,body) VALUES('p','t','c','d','s','/api/images/cover001','["![x](/api/images/body0001)"]');
+   INSERT INTO site_meta VALUES('settings','{"projects":[{"cover":"/api/images/friend01"}]}');`)
+  expect(await cleanupUnusedImages(DB,86400)).toEqual({deleted:1,remaining:4,bytes:23})
+  await withCrypto(async()=>{
+   expect((await clean('wrong')).status).toBe(401)
+   const result=await clean('test')
+   expect(result.status).toBe(200)
+   expect(await result.json()).toEqual({deleted:1,remaining:3,bytes:7})
+  })
+  expect(await cleanupUnusedImages(DB)).toEqual({deleted:0,remaining:3,bytes:7})
+ }finally{db.close()}
 })
 
 import {isValidCover,type CoverId} from '../../types'

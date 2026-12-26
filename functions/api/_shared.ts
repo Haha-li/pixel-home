@@ -62,3 +62,24 @@ export function validateReorderIds(raw:unknown):raw is number[]{
  if(!Array.isArray(raw)||!raw.length||raw.length>200)return false
  return raw.every(id=>Number.isSafeInteger(id)&&id>0)&&new Set(raw).size===raw.length
 }
+
+// 引用检查和删除在同一条 SQL 中完成，并发清理不会重复计数。
+export async function cleanupUnusedImages(db:D1Database,minAgeSeconds=0){
+ const sql=`DELETE FROM images WHERE (? <= 0 OR created_at <= unixepoch() - ?)
+  AND NOT EXISTS (SELECT 1 FROM posts WHERE cover = '/api/images/' || images.id
+   OR instr(body, '/api/images/' || images.id) > 0)
+  AND NOT EXISTS (SELECT 1 FROM site_meta WHERE key='settings'
+   AND instr(value, '/api/images/' || images.id) > 0)`
+ let result
+ try{result=await db.prepare(sql).bind(minAgeSeconds,minAgeSeconds).run()}
+ catch(error){
+  if(error instanceof Error&&/no such table: (?:main\.)?images\b/i.test(error.message))return {deleted:0,remaining:0,bytes:0}
+  throw error
+ }
+ const stats=await db.prepare('SELECT COUNT(*) AS remaining, COALESCE(SUM(length(data)),0) AS bytes FROM images').first<{remaining:number,bytes:number}>()
+ if(!stats)throw Error('无法获取图片统计')
+ return {deleted:result.meta.changes,remaining:stats.remaining,bytes:stats.bytes}
+}
+export async function autoCleanupImages(db:D1Database){
+ await cleanupUnusedImages(db,86400).catch(error=>console.error('自动清理未用图片失败',error))
+}
