@@ -493,3 +493,28 @@ it('瀑布流优先左列并向较短列补位',()=>{
  expect(distributeMasonry([long,fixtures[1],fixtures[2]],2)).toEqual([[long],[fixtures[1],fixtures[2]]])
 })
 it('瀑布流兼容空列表',()=>expect(distributeMasonry([],2)).toEqual([[],[]]))
+
+import {isMailtoUrl,isShortcutUrl,validLink} from '../storage'
+import {onRequestPut as editShortcut} from '../../../functions/api/shortcuts/[id]'
+it.each([
+ ['mailto:hutilii0627@gmail.com',true,true],['mailto:user@example.com?subject=Hi',true,true],
+ ['https://example.com',false,true],['mailto:',false,false],['mailto:bad',false,false],
+ ['mailto:a@b.c\nBcc:x',false,false],['javascript:void(0)',false,false]
+] as const)('快捷入口地址校验 %s',(url,mail,ok)=>{
+ expect(isMailtoUrl(url)).toBe(mail);expect(isShortcutUrl(url)).toBe(ok)
+ expect(validLink({name:'联系',url})).toBe(ok);expect(validateShortcutInput({name:'联系',url})).toBe(ok)
+})
+it('快捷入口修改鉴权、校验并保存 mailto 地址',async()=>{
+ const {DB,db}=await testDatabase()
+ db.exec("INSERT INTO shortcuts(id,name,url) VALUES(1,'旧','https://example.com')")
+ const put=(id:string,body:unknown,token='test')=>editShortcut({env:{DB,ADMIN_TOKEN:'test'},params:{id},request:new Request('https://example.org/api/shortcuts/'+id,{method:'PUT',headers:{Authorization:'Bearer '+token},body:JSON.stringify(body)})})
+ try{
+  await withCrypto(async()=>{
+   expect((await put('1',{name:'邮箱',url:'mailto:hutilii0627@gmail.com'},'')).status).toBe(401)
+   expect((await put('1',{name:'邮箱',url:'mailto:bad'})).status).toBe(400)
+   expect((await put('9',{name:'邮箱',url:'mailto:hutilii0627@gmail.com'})).status).toBe(404)
+   expect((await put('1',{name:'邮箱',url:' mailto:hutilii0627@gmail.com '})).status).toBe(200)
+   expect(db.prepare('SELECT name,url FROM shortcuts WHERE id=1').get()).toEqual({name:'邮箱',url:'mailto:hutilii0627@gmail.com'})
+  })
+ }finally{db.close()}
+})

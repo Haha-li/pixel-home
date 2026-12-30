@@ -1,3 +1,4 @@
+import {isShortcutUrl} from '../../src/utils/storage'
 import {getCountdownDays} from '../../src/utils/theme'
 import {isValidCover} from '../../src/types'
 ﻿import type {BlogPost,ShortcutItem} from '../../src/types'
@@ -38,8 +39,9 @@ export function validatePostInput(p:Partial<BlogPost>){
  return typeof p.code==='string'&&typeof p.tip==='string'
 }
 export function validateShortcutInput(s:ShortcutItem){
- if(!s||!text(s.name,16)||typeof s.url!=='string'||s.url.length>2048)return false
- return /^https?:\/\//i.test(s.url)&&URL.canParse(s.url)
+ if(!s||!text(s.name,16)||typeof s.url!=='string')return false
+ const url=s.url.trim()
+ return url.length<=2048&&isShortcutUrl(url)
 }
 export async function admin(c:PagesContext,action:()=>Promise<Response>){
  const denied=await requireAdmin(c.request,c.env)

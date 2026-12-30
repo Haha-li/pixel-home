@@ -15,7 +15,13 @@ export function isHttpUrl(url:string){
  try{new URL(url);return true}
  catch(error){if(error instanceof TypeError)return false;throw error}
 }
-export function validLink(item:ShortcutItem){return typeof item?.name==='string'&&typeof item.url==='string'&&isHttpUrl(item.url)}
+export function isMailtoUrl(url:string){
+ if(!/^mailto:/i.test(url)||/[\r\n\s]/.test(url))return false
+ const [addr]=url.slice(7).split('?')
+ return /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(addr)
+}
+export function isShortcutUrl(url:string){return isHttpUrl(url)||isMailtoUrl(url)}
+export function validLink(item:ShortcutItem){return typeof item?.name==='string'&&typeof item.url==='string'&&isShortcutUrl(item.url)}
 export function useStore<T>(key:string,initial:T,valid:(value:T)=>boolean){
  const [value,set]=useState<T>(()=>{
   try{

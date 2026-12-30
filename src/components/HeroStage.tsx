@@ -1,5 +1,6 @@
 import type {WeatherInfo} from '../types'
 ﻿import {useEffect,useRef,useState} from 'react'
+import {isMailtoUrl} from '../utils/storage'
 import {Icon,Landscape,shortcutIcon} from './PixelArt'
 import type {SearchEngine,ShortcutItem,SiteSettings} from '../types'
 import {getGreeting} from '../utils/theme'
@@ -54,7 +55,7 @@ export function Block({hit,count}:{hit:()=>void,count:number}){
 }
 function Shortcuts({links}:{links?:ShortcutItem[]}){
  if(!links?.length)return null
- return <div className="links">{links.map((v,i)=><a key={v.id||i} href={v.url} target="_blank" rel="noreferrer"><b><Icon name={shortcutIcon(i)} size={28}/></b>{v.name}</a>)}</div>
+ return <div className="links">{links.map((v,i)=><a key={v.id||i} href={v.url} {...(isMailtoUrl(v.url)?{}:{target:'_blank',rel:'noreferrer'})}><b><Icon name={shortcutIcon(i)} size={28}/></b>{v.name}</a>)}</div>
 }
 export function HeroStage(p:{weather:WeatherInfo|null,matchCount:number,settings:SiteSettings,links?:ShortcutItem[],day:boolean,date:Date,query:string,filter:(s:string)=>void,hit:()=>void,coins:number}){
  return <section className="stage"><Landscape weather={p.weather?.kind || 'clear'}/>

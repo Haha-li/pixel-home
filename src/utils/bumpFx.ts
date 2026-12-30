@@ -35,7 +35,7 @@ export function initBumpFx(){
   if(!button?.animate||replaying.delete(button))return
   if(button.matches('.hero-idle')||button.closest('.game-backdrop,.pixel-confirm')||button.closest('.world')?.querySelector('.admin'))return
   if(!plainClick(event))return
-  const navigate=isNavTrigger(button)
+  const navigate=isNavTrigger(button)&&!/^mailto:/i.test(button.getAttribute('href')||'')
   if(navigate){
    event.preventDefault()
    event.stopImmediatePropagation()

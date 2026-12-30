@@ -1,4 +1,5 @@
 import {COVER_IDS,COVER_LABELS,isCustomCover} from '../types'
+import {isMailtoUrl,isShortcutUrl} from '../utils/storage'
 import {generatePixelCover} from '../utils/image'
 ﻿import {useEffect,useRef,useState} from 'react'
 import {defaultSettings,textLimits,validateSettingsInput} from '../data/defaults'
@@ -88,23 +89,32 @@ export function AdminPanel({dirtyRef,data,refresh,settings,saveLocalSettings,bac
   {section==='settings'||!data?<SettingsForm dirtyRef={dirtyRef} uploadImage={data?file=>api.uploadImage(token,file):undefined} busy={busy} notify={notify} settings={settings} submit={value=>{
   if(data)return save(()=>api.updateSettings(token,value))
   saveLocalSettings(value);notify('本地设置已应用','ok');return true
- }}/>:section==='links'?<LinksManager dirtyRef={dirtyRef} links={data.shortcuts} busy={busy}
+ }}/>:section==='links'?<LinksManager dirtyRef={dirtyRef} notify={notify} links={data.shortcuts} busy={busy}
    reorder={ids=>save(()=>api.reorderShortcuts(token,ids),undefined,'排序')}
    add={(item,form)=>save(()=>api.addShortcut(token,item),form,'添加')}
+   update={(id,item)=>save(()=>api.updateShortcut(token,id,item),undefined,'保存')}
    remove={id=>remove(()=>api.deleteShortcut(token,id))}/>:<PostEditor dirtyRef={dirtyRef} uploadImage={file=>api.uploadImage(token,file)} busy={busy} notify={notify} posts={data.posts} remove={id=>remove(()=>api.deletePost(token,id))}
   publish={(draft,id)=>save(()=>id?api.updatePost(token,id,draft):api.createPost(token,draft),undefined,id?'保存':'发布')}/>} 
  </fieldset></main>
 }
 
-type LinksProps=DirtyProps & {
- links:api.Bootstrap['shortcuts'];busy:string
+type LinksProps=DirtyProps & Pick<Feedback,'busy'|'notify'> & {
+ links:api.Bootstrap['shortcuts']
  reorder:(ids:number[])=>Promise<boolean>
- add:(item:ShortcutItem,form:HTMLFormElement)=>Promise<boolean>;remove:(id:number)=>void
+ add:(item:ShortcutItem,form:HTMLFormElement)=>Promise<boolean>
+ update:(id:number,item:ShortcutItem)=>Promise<boolean>;remove:(id:number)=>void
 }
-function LinksManager({dirtyRef,links,busy,add,remove,reorder}:LinksProps){
+function LinksManager({dirtyRef,notify,links,busy,add,update,remove,reorder}:LinksProps){
  const [order,setOrder]=useState(links)
  const [drag,setDrag]=useState(-1),[target,setTarget]=useState(-1)
- useEffect(()=>setOrder(links),[links])
+ const [name,setName]=useState(''),[url,setUrl]=useState('')
+ const [editingId,setEditingId]=useState<number|null>(null)
+ const nameInput=useRef<HTMLInputElement>(null)
+ function resetForm(){setEditingId(null);setName('');setUrl('');dirtyRef.current=false}
+ useEffect(()=>{
+  setOrder(links)
+  if(editingId!==null&&!links.some(link=>link.id===editingId))resetForm()
+ },[links])
  const preview=api.moveItem(order,drag,target)
  function endDrag(){setDrag(-1);setTarget(-1)}
  async function move(from:number,to:number){
@@ -114,25 +124,33 @@ function LinksManager({dirtyRef,links,busy,add,remove,reorder}:LinksProps){
   setOrder(next)
   if(!await reorder(next.map(link=>link.id)))setOrder(links)
  }
- const [name,setName]=useState('')
+ function startEdit(link:api.Bootstrap['shortcuts'][number]){
+  setEditingId(link.id);setName(link.name);setUrl(link.url);dirtyRef.current=false
+  requestAnimationFrame(()=>nameInput.current?.focus())
+ }
  return <div className="links-manager">
   <section className="links-preview">
    <Cover id="starry"/>
    <h2>首页预览 · {links.length} 个入口</h2>
    <div className="links">
-    {preview.map((link,i)=><a key={link.id} href={link.url} target="_blank" rel="noreferrer"><b><Icon name={shortcutIcon(i)} size={26}/></b>{link.name}</a>)}
-    {name.trim()&&<span className="pending-link"><b><Icon name={shortcutIcon(links.length)} size={26}/></b>{name.trim()}</span>}
+    {preview.map((link,i)=><a key={link.id} href={link.url} {...(isMailtoUrl(link.url)?{}:{target:'_blank',rel:'noreferrer'})}><b><Icon name={shortcutIcon(i)} size={26}/></b>{editingId===link.id&&name.trim()?name.trim():link.name}</a>)}
+    {editingId===null&&name.trim()&&<span className="pending-link"><b><Icon name={shortcutIcon(links.length)} size={26}/></b>{name.trim()}</span>}
    </div>
    {!links.length&&!name.trim()&&<p>在下方输入名称，预览你的第一块快捷砖。</p>}
   </section>
   <form className="admin-box add-link" onChange={()=>{dirtyRef.current=true}} onSubmit={async e=>{
    e.preventDefault()
-   const form=e.currentTarget,url=String(new FormData(form).get('url'))
-   if(await add({name:name.trim(),url},form)){setName('');dirtyRef.current=false}
+   const cleanName=name.trim(),cleanUrl=url.trim()
+   if(!cleanName||!isShortcutUrl(cleanUrl))return notify('请输入有效名称与 https:// 或 mailto: 地址','err')
+   const ok=editingId!==null?await update(editingId,{name:cleanName,url:cleanUrl}):await add({name:cleanName,url:cleanUrl},e.currentTarget)
+   if(ok)resetForm()
   }}>
-   <label>入口名称<input required maxLength={16} value={name} onChange={e=>setName(e.target.value)} placeholder="例如：我的笔记"/></label>
-   <label>网站地址<input required type="url" name="url" maxLength={2048} placeholder="https://example.com"/></label>
-   <button className="gold">{busy==='添加中…'?busy:'＋ 新增入口'}</button>
+   <label>入口名称<input ref={nameInput} required maxLength={16} value={name} onChange={e=>setName(e.target.value)} placeholder="例如：我的笔记"/></label>
+   <label>网站或邮箱地址<input required type="text" name="url" maxLength={2048} value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://example.com 或 mailto:name@example.com"/></label>
+   <div className="flex gap-2">
+    <button className="gold">{editingId!==null?(busy==='保存中…'?busy:'保存修改'):(busy==='添加中…'?busy:'＋ 新增入口')}</button>
+    {editingId!==null&&<button type="button" onClick={resetForm}>取消</button>}
+   </div>
   </form>
   {order.length>1&&<p>拖动卡片或使用 ↑ ↓ 调整顺序，松手后自动保存。</p>}
   <div className="link-cards">{order.map((link,i)=><div key={link.id}
@@ -143,8 +161,9 @@ function LinksManager({dirtyRef,links,busy,add,remove,reorder}:LinksProps){
    onDrop={e=>{e.preventDefault();void move(drag,i)}} onDragEnd={endDrag}>
    <span className="drag-handle" aria-hidden="true">⋮⋮</span>
    <span className="link-badge"><Icon name={shortcutIcon(i)} size={26}/></span>
-   <div><strong>{link.name}</strong><a draggable={false} href={link.url} target="_blank" rel="noreferrer">{link.url} ↗</a></div>
+   <div><strong>{link.name}</strong><a draggable={false} href={link.url} {...(isMailtoUrl(link.url)?{}:{target:'_blank',rel:'noreferrer'})}>{link.url} ↗</a></div>
    <span className="link-ops">
+    <button type="button" aria-pressed={editingId===link.id} aria-label={'编辑 '+link.name} onClick={()=>startEdit(link)}>编辑</button>
     <button type="button" disabled={i===0} aria-label={'前移 '+link.name} onClick={()=>move(i,i-1)}>↑</button>
     <button type="button" disabled={i===order.length-1} aria-label={'后移 '+link.name} onClick={()=>move(i,i+1)}>↓</button>
     <button type="button" className="danger" aria-label={'删除 '+link.name} onClick={()=>remove(link.id)}>删除</button>
