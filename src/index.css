@@ -405,3 +405,9 @@ body:has(.game-backdrop[open]){overflow:hidden}
 .pixel-lightbox figcaption{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;overflow-wrap:anywhere;font-size:14px}
 .pixel-lightbox button{flex:none;margin-left:auto;background:#ffd454;color:#231c30;padding:4px 12px;border:2px solid #111;border-radius:4px;font-weight:750}
 body:has(.pixel-lightbox[open]){overflow:hidden}
+
+.intro-splash{position:fixed;inset:0;z-index:90;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:transparent}
+.intro-splash::backdrop{background:transparent}
+.intro-splash canvas{display:block;width:100%;height:100%;image-rendering:pixelated;cursor:pointer}
+.intro-skip{position:absolute;right:calc(20px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));padding:10px 15px;color:#fff6d3;background:#19152cdc;border:2px solid #ffcf49;box-shadow:3px 3px #181528;border-radius:5px;font:700 14px monospace,system-ui}
+body:has(.intro-splash){overflow:hidden}

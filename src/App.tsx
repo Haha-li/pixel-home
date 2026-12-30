@@ -4,6 +4,7 @@ import {createRoot} from 'react-dom/client'
 import './index.css'
 import {PixelTooltip} from './components/PixelTooltip'
 import {askConfirm,ConfirmHost,notifyToast,ToastHost} from './components/PixelConfirm'
+import {INTRO_KEY,IntroSplash,shouldPlayIntro} from './components/IntroSplash'
 import {PixelGame} from './components/PixelGame'
 import {TopHud} from './components/TopHud'
 import {HeroStage,Search} from './components/HeroStage'
@@ -48,6 +49,10 @@ function writeBootstrapCache(data:Bootstrap){
  catch(error){console.warn('无法缓存首屏数据',error)}
 }
 function App(){
+ const [showIntro,setShowIntro]=useState(()=>{
+  try{return shouldPlayIntro(initial.page,sessionStorage.getItem(INTRO_KEY)==='1',matchMedia('(prefers-reduced-motion: reduce)').matches)}
+  catch(error){console.warn('无法读取开场状态',error);return false}
+ })
  const adminDirty=useRef(false)
  useUnsavedGuard(adminDirty)
  useEffect(initBumpFx,[])
@@ -97,6 +102,13 @@ function App(){
   return ()=>window.removeEventListener('popstate',pop)
  },[page])
  const period=getEffectivePeriod(mode,now)
+ const playingIntro=showIntro&&page==='home'&&cloud!==undefined&&!error
+ useEffect(()=>{
+  if(page!=='home'){setShowIntro(false);return}
+  if(!playingIntro)return
+  try{sessionStorage.setItem(INTRO_KEY,'1')}
+  catch(error){console.warn('无法记录开场状态',error)}
+ },[playingIntro,page])
  if(cloud===undefined||error)return <main className={'world loading-screen '+period}>
   <Landscape weather={weather?.kind}/>
   <div className="pixel-card" role={error?'alert':'status'}>
@@ -168,6 +180,7 @@ function App(){
  const categoryButtons=categories.map(c=><button key={c} aria-pressed={category===c} onClick={()=>choose(c)}>{c}</button>)
  const sidebar=<SidebarWidgets posts={list} settings={settings} categories={categories} openAll={()=>go('blog')} now={now} category={category} choose={choose}/>
  return <div className={'world '+period}>
+ {playingIntro&&<IntroSplash brandName={settings.brandName} period={period} onDone={()=>setShowIntro(false)}/>}
  <ConfirmHost/>
  <ToastHost/>
  <PixelTooltip/>

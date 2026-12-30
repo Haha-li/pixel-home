@@ -547,3 +547,15 @@ it('轻提示仅发送给已挂载的宿主',()=>{
  notifyToast('失败','err');disconnect();notifyToast('已卸载')
  expect(show).toHaveBeenCalledExactlyOnceWith({text:'失败',kind:'err'})
 })
+
+import {shouldPlayIntro,pickIntroVariant} from '../../components/IntroSplash'
+it('开场动画仅在首次访问首页且允许动画时播放',()=>{
+ expect(shouldPlayIntro('home',false,false)).toBe(true)
+ expect(shouldPlayIntro('home',true,false)).toBe(false)
+ expect(shouldPlayIntro('home',false,true)).toBe(false)
+ for(const page of ['admin','post','blog','projects','about'] as const)expect(shouldPlayIntro(page,false,false)).toBe(false)
+})
+it('开场动画仅在水管和砖墙中随机选择',()=>{
+ expect(pickIntroVariant(()=>0.2)).toBe('pipe')
+ expect(pickIntroVariant(()=>0.8)).toBe('wall')
+})

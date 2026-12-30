@@ -33,7 +33,7 @@ export function initBumpFx(){
   if(reduced.matches||!(event.target instanceof Element))return
   const button=event.target.closest<HTMLElement>('.world button:enabled,.world .links a,.world a[href="/admin"]')
   if(!button?.animate||replaying.delete(button))return
-  if(button.matches('.hero-idle')||button.closest('.game-backdrop,.pixel-confirm,.pixel-lightbox,.zoom-image')||button.matches('.readerbar button[aria-live]')||button.closest('.world')?.querySelector('.admin'))return
+  if(button.matches('.hero-idle')||button.closest('.game-backdrop,.pixel-confirm,.pixel-lightbox,.zoom-image,.intro-splash')||button.matches('.readerbar button[aria-live]')||button.closest('.world')?.querySelector('.admin'))return
   if(!plainClick(event))return
   const navigate=isNavTrigger(button)&&!/^mailto:/i.test(button.getAttribute('href')||'')
   if(navigate){
