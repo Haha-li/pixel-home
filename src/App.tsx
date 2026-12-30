@@ -3,7 +3,7 @@ import type {WeatherInfo} from './types'
 import {createRoot} from 'react-dom/client'
 import './index.css'
 import {PixelTooltip} from './components/PixelTooltip'
-import {askConfirm,ConfirmHost} from './components/PixelConfirm'
+import {askConfirm,ConfirmHost,notifyToast,ToastHost} from './components/PixelConfirm'
 import {PixelGame} from './components/PixelGame'
 import {TopHud} from './components/TopHud'
 import {HeroStage,Search} from './components/HeroStage'
@@ -21,7 +21,9 @@ import {playCoin,playPipe,playPowerUp} from './utils/sound'
 import type {PageView,ThemeMode,BlogPost} from './types'
 import {AdminPanel} from './components/AdminPanel'
 import {fetchWeather,mergeBootstrap,applyPostLikes,applyCoins,fetchBootstrap,incrementCoins,likePost,type Bootstrap} from './utils/api'
-const adminRoute=location.pathname==='/admin'||location.hash==='#/admin'
+import {parseRoute,buildRoutePath} from './utils/route'
+const initial=parseRoute(location.pathname,location.hash)
+const adminRoute=initial.page==='admin'
 import {defaultSettings,mergeSettings} from './data/defaults'
 function validCount(n:number){return Number.isSafeInteger(n)&&n>=0}
 const cacheKey='world:bootstrap'
@@ -49,17 +51,19 @@ function App(){
  const adminDirty=useRef(false)
  useUnsavedGuard(adminDirty)
  useEffect(initBumpFx,[])
+ const [page,setPage]=useState<PageView>(initial.page),[previous,remember]=useState<PageView>('blog')
+ const [postId,select]=useState(initial.postId)
  const [weather,setWeather]=useState<WeatherInfo|null>(null)
  useEffect(()=>{
-  if(adminRoute)return
+  if(page==='admin')return
   let active=true
   const update=async()=>{const info=await fetchWeather();if(active)setWeather(info)}
   void update()
   const timer=setInterval(update,1800000)
   return ()=>{active=false;clearInterval(timer)}
- },[])
+ },[page==='admin'])
  const [now,tick]=useState(new Date()),[mode,change]=useStore<ThemeMode>('themeMode','auto',v=>Object.prototype.hasOwnProperty.call(labels,v))
- const [page,setPage]=useState<PageView>(adminRoute?'admin':'home'),[previous,remember]=useState<PageView>('home'),[post,select]=useState<BlogPost|null>(null)
+
  const [query,filter]=useState(''),[category,setCategory]=useState('全部')
  const [bestScore,saveBest]=useStore('runnerBest',0 as number,validCount)
  const [localCoins,save]=useStore('coins',0 as number,validCount),[localLikes,vote]=useStore<Record<string,number>>('likes',{},v=>!!v&&typeof v==='object'&&!Array.isArray(v)&&Object.values(v).every(validCount))
@@ -78,9 +82,20 @@ function App(){
  useEffect(load,[])
  const [localSettings,saveLocalSettings]=useStore('settings',defaultSettings,v=>!!v&&typeof v==='object')
  const settings=mergeSettings(cloud?cloud.settings:localSettings)
- useEffect(()=>{if(cloud!==undefined)document.title=settings.pageTitle},[cloud,settings.pageTitle])
+
  const source=cloud?cloud.posts:posts
  const list=useMemo(()=>sortPostsByDate(source),[source])
+ const post=list.find(p=>p.id===postId)||null
+ const title=post?`${post.title} · ${settings.brandName}`:settings.pageTitle
+ useEffect(()=>{if(cloud!==undefined)document.title=title},[cloud,title])
+ useEffect(()=>{
+  function pop(){
+   const route=parseRoute(location.pathname,location.hash)
+   void go(route.page,route.postId,false)
+  }
+  window.addEventListener('popstate',pop)
+  return ()=>window.removeEventListener('popstate',pop)
+ },[page])
  const period=getEffectivePeriod(mode,now)
  if(cloud===undefined||error)return <main className={'world loading-screen '+period}>
   <Landscape weather={weather?.kind}/>
@@ -105,7 +120,7 @@ function App(){
   try{
    const apply=await request()
    setCloud(old=>old&&apply(old))
-  }catch(error){failed=true;alert('计数更新失败：'+String(error))}
+  }catch(error){failed=true;notifyToast('计数更新失败：'+String(error),'err')}
   finally{
    setPending(old=>{
     const {[key]:entry,...rest}=old
@@ -133,16 +148,20 @@ function App(){
   })
  }
  const day=period==='day',items=filterPosts(query,category,list),count=post?(likes[post.id]||0):0
- async function go(v:PageView){
+ async function go(v:PageView,nextPostId?:string,push=true){
   if(page==='admin'&&v!=='admin'){
-   if(adminDirty.current&&!await askConfirm({title:'未保存的修改',message:'当前有尚未保存的修改，确认放弃并离开？',cancelText:'继续编辑',confirmText:'放弃并离开',danger:true}))return
+   if(adminDirty.current&&!await askConfirm({title:'未保存的修改',message:'当前有尚未保存的修改，确认放弃并离开？',cancelText:'继续编辑',confirmText:'放弃并离开',danger:true})){
+    if(!push)history.pushState(null,'','/admin')
+    return
+   }
    adminDirty.current=false
-   history.replaceState(null,'','/')
   }
-  setPage(v);window.scrollTo(0,0)
+  const path=buildRoutePath(v,nextPostId)
+  if(push&&path!==location.pathname+location.hash)history.pushState(null,'',path)
+  select(nextPostId);setPage(v);window.scrollTo(0,0)
  }
  const index=post?list.findIndex(p=>p.id===post.id):-1
- function open(p:BlogPost){if(page!=='post')remember(page);select(p);go('post')}
+ function open(p:BlogPost){if(page!=='post')remember(page);void go('post',p.id)}
  const visibleItems=page==='home'?items.slice(0,6):items
  const grid=<PostGrid items={visibleItems} moreCount={items.length>visibleItems.length?items.length:0} onViewAll={()=>go('blog')} filtered={!!query.trim()||category!=='全部'} likes={likes} open={open}/>
  function choose(v:string){setCategory(v);playPipe()}
@@ -150,6 +169,7 @@ function App(){
  const sidebar=<SidebarWidgets posts={list} settings={settings} categories={categories} openAll={()=>go('blog')} now={now} category={category} choose={choose}/>
  return <div className={'world '+period}>
  <ConfirmHost/>
+ <ToastHost/>
  <PixelTooltip/>
  <FloatingBricks full={page!=='home'}/>
  <TopHud settings={settings} page={page} go={go} period={period} mode={mode} change={change} coins={coins}/>
@@ -161,6 +181,7 @@ function App(){
       {categoryButtons}
     </div></div>}
  {(page==='home'||page==='blog')&&<main className={'wrap board'+(page==='blog'?' blog-view':'')}>{grid}{sidebar}</main>}
+ {page==='post'&&!post&&<main className="wrap pixel-card p-6 my-8"><p>未找到这篇文章，可能已被删除。</p><button className="switch mt-4" onClick={()=>go('blog')}>← 返回文章列表</button></main>}
  {page==='post'&&post&&<ArticleReader key={post.id} prev={list[index-1]} next={index>=0?list[index+1]:undefined} onOpen={open} post={post} count={count} like={like} back={()=>go(previous)}/>}
  {(page==='about'||page==='projects')&&<ProjectsAndAbout posts={list} settings={settings} about={page==='about'}/>}
  {page==='admin'&&<AdminPanel dirtyRef={adminDirty} backHome={()=>go('home')} settings={settings} saveLocalSettings={saveLocalSettings} data={cloud?{...cloud,posts:list}:null} refresh={refresh}/>}

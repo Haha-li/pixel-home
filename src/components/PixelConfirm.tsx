@@ -52,3 +52,25 @@ export function ConfirmHost(){
   </div>
  </dialog>
 }
+
+type Toast={text:string,kind:'info'|'err'}
+// 主线程仅保留最新提示，旧宿主卸载不影响新宿主。
+let toastHost:((toast:Toast)=>void)|undefined
+export function connectToast(show:(toast:Toast)=>void){
+ toastHost=show
+ return ()=>{if(toastHost===show)toastHost=undefined}
+}
+export function notifyToast(text:string,kind:Toast['kind']='info'){
+ toastHost?.({text,kind})
+}
+export function ToastHost(){
+ const [toast,show]=useState<Toast>()
+ useLayoutEffect(()=>connectToast(show),[])
+ useLayoutEffect(()=>{
+  if(!toast)return
+  const timer=setTimeout(()=>show(undefined),3500)
+  return ()=>clearTimeout(timer)
+ },[toast])
+ if(!toast)return null
+ return <div role={toast.kind==='err'?'alert':'status'} className={'admin-toast '+toast.kind}>{toast.text}<button type="button" aria-label="关闭提示" onClick={()=>show(undefined)}>×</button></div>
+}

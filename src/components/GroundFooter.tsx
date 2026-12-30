@@ -25,7 +25,7 @@ export function GroundFooter({brandName,showTop}:{brandName:string,showTop:boole
    </div></div>
    <span className="lamp-glow"><Icon name="lamp" size={58}/></span><b className="text-5xl flag-wave">⚑</b></div>
   <div className="ground-bar">
-   <span>© {new Date().getFullYear()} {brandName} · <a href="/admin">管理</a></span>
+   <span>© {new Date().getFullYear()} {brandName} · <a href="/admin">管理</a> · <a href="/rss.xml" target="_blank" rel="noreferrer">RSS</a></span>
   </div>
   {showTop&&scrolled&&<button className="back-top" aria-label="回到顶部" data-tip="回到顶部" onClick={backToTop}>
    <svg width="24" height="24" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true" shapeRendering="crispEdges"><path d="M1 0h10v1H1zM5 2h2v2h2v2h2v2H8V6H7v5H5V6H4v2H1V6h2V4h2z"/></svg>

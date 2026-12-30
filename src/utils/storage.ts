@@ -1,4 +1,5 @@
-﻿import {useEffect,useState} from 'react'
+﻿import {notifyToast} from '../components/PixelConfirm'
+import {useEffect,useState} from 'react'
 export function useUnsavedGuard(dirty:{current:boolean}){
  useEffect(()=>{
   function warn(e:BeforeUnloadEvent){
@@ -34,7 +35,7 @@ export function useStore<T>(key:string,initial:T,valid:(value:T)=>boolean){
  })
  function save(next:T){
   set(next)
-  try{localStorage.setItem('world:'+key,JSON.stringify(next))}catch(error){console.error(error);alert('浏览器无法保存本次修改')}
+  try{localStorage.setItem('world:'+key,JSON.stringify(next))}catch(error){console.error(error);notifyToast('浏览器无法保存本次修改','err')}
  }
  return [value,save] as const
 }

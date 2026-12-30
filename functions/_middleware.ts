@@ -1,4 +1,5 @@
-﻿import {getSettings,type PagesContext} from './api/_shared'
+﻿import {parseRoute} from '../src/utils/route'
+import {getSettings,type PagesContext} from './api/_shared'
 
 declare class HTMLRewriter {
   on(selector:string,handler:{element(el:{setInnerContent(text:string):void;setAttribute(name:string,value:string):void}):void}):HTMLRewriter
@@ -7,7 +8,7 @@ declare class HTMLRewriter {
 type EventContext=Pick<PagesContext,'request'|'env'> & {next():Promise<Response>}
 const isApi=(path:string)=>path==='/api'||path.startsWith('/api/')
 export function shouldRewriteHtml(pathname:string,contentType:string|null){
-  if(isApi(pathname)||/\.(?!html?$)[^./]+$/i.test(pathname))return false
+  if(isApi(pathname)||(!pathname.startsWith('/post/')&&/\.(?!html?$)[^./]+$/i.test(pathname)))return false
   return contentType?.split(';')[0].trim().toLowerCase()==='text/html'
 }
 export async function onRequest(context:EventContext){
@@ -17,11 +18,12 @@ export async function onRequest(context:EventContext){
   const response=await context.next()
   if(!shouldRewriteHtml(pathname,response.headers.get('content-type')))return response
   try{
-    const settings=await getSettings(context.env.DB)
-    if(!settings)return response
-    const title=settings.pageTitle?.trim()
-    const source=settings.aboutBody?.trim()||settings.heroTitle?.trim()||''
-    const desc=Array.from(source.replace(/\s+/g,' ')).slice(0,140).join('')
+    const {postId}=parseRoute(pathname)
+    const [settings,post]=await Promise.all([getSettings(context.env.DB),postId?context.env.DB.prepare('SELECT title, summary FROM posts WHERE id=?').bind(postId).first<{title:string,summary:string}>():null])
+    if(!settings&&!post)return response
+    const title=post?`${post.title} · ${settings?.brandName||'WORLD 1-1'}`:settings?.pageTitle?.trim()
+    const source=settings?.aboutBody?.trim()||settings?.heroTitle?.trim()||''
+    const desc=post?post.summary:Array.from(source.replace(/\s+/g,' ')).slice(0,140).join('')
     const rewriter=new HTMLRewriter()
     if(title)rewriter.on('title',{element(el){el.setInnerContent(title)}})
       .on('meta[property="og:title"]',{element(el){el.setAttribute('content',title)}})

@@ -518,3 +518,32 @@ it('快捷入口修改鉴权、校验并保存 mailto 地址',async()=>{
   })
  }finally{db.close()}
 })
+
+import {parseRoute,buildRoutePath} from '../route'
+import {extractHeadings} from '../../components/MarkdownView'
+import {buildRssXml} from '../../../functions/rss.xml'
+import {connectToast,notifyToast} from '../../components/PixelConfirm'
+it('路由直达、编码与非法路径',()=>{
+ for(const page of ['home','blog','about','projects','admin'] as const)expect(parseRoute(buildRoutePath(page))).toEqual({page})
+ for(const postId of ['google-photos-to-onedrive','中文 / #'])expect(parseRoute(buildRoutePath('post',postId))).toEqual({page:'post',postId})
+ expect(parseRoute('/post/%zz')).toEqual({page:'home'})
+ expect(parseRoute('/','#/admin')).toEqual({page:'admin'})
+})
+it('目录跳过代码块并与正文编号一致',()=>{
+ const content='# 文章\n## **标题**\n```bash\n## 注释\n```\n### [链接](https://example.org) `a_b`\n![图](/api/images/abc12345)'
+ expect(extractHeadings(content)).toEqual([{id:'h-0',level:2,text:'标题'},{id:'h-1',level:3,text:'链接 a_b'}])
+ const html=renderToStaticMarkup(createElement(MarkdownView,{content,withIds:true,onImageClick:()=>{}}))
+ expect(html).toContain('<h2 id="h-0"');expect(html).toContain('<h3 id="h-1"');expect(html).toContain('zoomable')
+ expect(renderToStaticMarkup(createElement(MarkdownView,{content}))).not.toMatch(/id="h-|zoomable/)
+})
+it('RSS 转义、文章链接与发布日期',()=>{
+ const xml=buildRssXml('https://example.org',{pageTitle:'A&B'},[{...fixtures[0],id:'中文',title:`<"'>`,date:'2026.12.30'}])
+ expect(xml).toContain('A&amp;B');expect(xml).toContain('&lt;&quot;&apos;&gt;')
+ expect(xml).toContain('https://example.org/post/%E4%B8%AD%E6%96%87')
+ expect(xml).toContain('<pubDate>Wed, 30 Dec 2026 00:00:00 GMT</pubDate>')
+})
+it('轻提示仅发送给已挂载的宿主',()=>{
+ notifyToast('未挂载');const show=vi.fn(),disconnect=connectToast(show)
+ notifyToast('失败','err');disconnect();notifyToast('已卸载')
+ expect(show).toHaveBeenCalledExactlyOnceWith({text:'失败',kind:'err'})
+})
