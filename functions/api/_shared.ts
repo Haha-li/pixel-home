@@ -15,13 +15,46 @@ interface D1Database {
 interface Env {DB:D1Database;ADMIN_TOKEN?:string}
 export type PagesContext={env:Env;request:Request;params:{id:string}}
 export function json(data:unknown,status=200){return Response.json(data,{status,headers:{'Cache-Control':'no-store'}})}
+const SESSION_COOKIE='pixel_session',SESSION_TTL_SECONDS=86400
+const encoder=new TextEncoder()
+function cookieHeader(request:Request,value:string){
+ const secure=new URL(request.url).protocol==='https:'?'; Secure':''
+ return `${SESSION_COOKIE}=${value}; HttpOnly; SameSite=Strict; Path=/api${secure}`
+}
+function hex(bytes:Uint8Array){return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')}
+function sessionKey(secret:string){
+ return crypto.subtle.importKey('raw',encoder.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign','verify'])
+}
+// 每次签发独立随机数，密钥只在当前请求内使用。
+export async function createSessionCookie(request:Request,secret:string){
+ const exp=Math.floor(Date.now()/1000)+SESSION_TTL_SECONDS
+ const payload=`${exp}.${hex(crypto.getRandomValues(new Uint8Array(16)))}`
+ const signature=await crypto.subtle.sign('HMAC',await sessionKey(secret),encoder.encode(payload))
+ return cookieHeader(request,`${payload}.${hex(new Uint8Array(signature))}`)
+}
+export function clearSessionCookie(request:Request){return cookieHeader(request,'')+'; Max-Age=0'}
+export async function verifySessionCookie(request:Request,secret:string){
+ const origin=request.headers.get('Origin')
+ if(origin&&origin!==new URL(request.url).origin)return false
+ const cookie=request.headers.get('Cookie')?.split(';').map(s=>s.trim()).find(s=>s.startsWith(SESSION_COOKIE+'='))
+ if(!cookie)return false
+ const parts=/^(\d{10})\.([a-f0-9]{32})\.([a-f0-9]{64})$/.exec(cookie.slice(SESSION_COOKIE.length+1))
+ if(!parts||Number(parts[1])<=Math.floor(Date.now()/1000))return false
+ const signature=Uint8Array.from(parts[3].match(/../g)!,pair=>parseInt(pair,16))
+ return crypto.subtle.verify('HMAC',await sessionKey(secret),signature,encoder.encode(`${parts[1]}.${parts[2]}`))
+}
+export async function verifyBearerSecret(token:string,secret:string){
+ const digest=(s:string)=>crypto.subtle.digest('SHA-256',encoder.encode(s))
+ const [a,b]=await Promise.all([digest(token),digest(secret)])
+ const cryptoApi=crypto.subtle as SubtleCrypto & {timingSafeEqual(a:ArrayBuffer,b:ArrayBuffer):boolean}
+ return cryptoApi.timingSafeEqual(a,b)
+}
 export async function requireAdmin(request:Request,env:Env){
  if(!env.ADMIN_TOKEN?.trim())return json({error:'未配置 ADMIN_TOKEN'},503)
- const digest=(s:string)=>crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))
- const [a,b]=await Promise.all([digest(request.headers.get('Authorization')||''),digest('Bearer '+env.ADMIN_TOKEN)])
- const cryptoApi=crypto.subtle as SubtleCrypto & {timingSafeEqual(a:ArrayBuffer,b:ArrayBuffer):boolean}
- if(!cryptoApi.timingSafeEqual(a,b))return json({error:'管理员令牌无效'},401)
- return null
+ if(await verifySessionCookie(request,env.ADMIN_TOKEN))return null
+ const auth=request.headers.get('Authorization')
+ if(auth?.startsWith('Bearer ')&&await verifyBearerSecret(auth.slice(7),env.ADMIN_TOKEN))return null
+ return json({error:'管理员令牌无效或会话已过期，请重新登录'},401)
 }
 function text(v:unknown,max:number){return typeof v==='string'&&v.trim().length>0&&v.length<=max}
 export function normalizePostDate(value:unknown):string|null{

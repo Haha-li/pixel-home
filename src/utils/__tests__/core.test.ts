@@ -559,3 +559,31 @@ it('开场动画仅在水管和砖墙中随机选择',()=>{
  expect(pickIntroVariant(()=>0.2)).toBe('pipe')
  expect(pickIntroVariant(()=>0.8)).toBe('wall')
 })
+
+import {onRequestPost as loginSession,onRequestGet as sessionStatus,onRequestDelete as logoutSession} from '../../../functions/api/auth/verify'
+it('管理员签名会话支持登录、受保护请求、退出和过期',async()=>{
+ const {DB,db}=await testDatabase()
+ const env={DB,ADMIN_TOKEN:'session-test-secret'}
+ const context=(method:string,cookie='',token?:string)=>({env,params:{id:''},request:new Request('https://example.org/api/auth/verify',{method,headers:{Cookie:cookie,'Content-Type':'application/json'},body:token?JSON.stringify({token}):undefined})})
+ try{
+  await withCrypto(async()=>{
+   expect((await loginSession(context('POST','','wrong'))).status).toBe(401)
+   const res=await loginSession(context('POST','',env.ADMIN_TOKEN))
+   expect(res.status).toBe(200)
+   const header=res.headers.get('set-cookie')||''
+   for(const attr of ['pixel_session=','Secure','HttpOnly','SameSite=Strict','Path=/api'])expect(header).toContain(attr)
+   expect(header).not.toContain(env.ADMIN_TOKEN);expect(header).not.toContain('Max-Age')
+   const cookie=header.split(';')[0],bad=cookie.slice(0,-1)+(cookie.endsWith('a')?'b':'a')
+   const status=async(c:string)=>(await sessionStatus(context('GET',c))).json()
+   expect(await status('')).toEqual({authenticated:false})
+   expect(await status('other=1; '+cookie)).toEqual({authenticated:true})
+   expect(await status(bad)).toEqual({authenticated:false})
+   expect((await cleanImages(context('DELETE',cookie))).status).toBe(200)
+   expect((await cleanImages(context('DELETE',bad))).status).toBe(401)
+   const logout=await logoutSession(context('DELETE',cookie))
+   expect(logout.headers.get('set-cookie')).toContain('Max-Age=0')
+   vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(Date.now()+86401000)
+   expect(await status(cookie)).toEqual({authenticated:false})
+  })
+ }finally{vi.useRealTimers();db.close()}
+})

@@ -14,7 +14,7 @@ type Notice={text:string,kind:'ok'|'err'|'info'}
 export type Feedback={busy:string,notify:(text:string,kind?:Notice['kind'])=>void}
 export type DirtyProps={dirtyRef:{current:boolean}}
 export function AdminPanel({dirtyRef,data,refresh,settings,saveLocalSettings,backHome}:DirtyProps & {backHome:()=>void,settings:SiteSettings,saveLocalSettings:(s:SiteSettings)=>void,data:api.Bootstrap|null,refresh:()=>Promise<void>}){
- const [token,setToken]=useState(''),[busy,setBusy]=useState(''),[message,report]=useState<Notice>()
+ const [authed,setAuthed]=useState(false),[busy,setBusy]=useState(''),[message,report]=useState<Notice>()
  function notify(text:string,kind:Notice['kind']='info'){report({text,kind})}
  useEffect(()=>{
   if(!message||message.kind==='err')return
@@ -37,13 +37,26 @@ export function AdminPanel({dirtyRef,data,refresh,settings,saveLocalSettings,bac
   try{await task();return true}catch(error){notify(String(error),'err');return false}finally{setBusy('')}
  }
  function login(value:string){return run(async()=>{
-  await api.verifyAdminToken(value)
-  sessionStorage.setItem('pixel-admin',value);setToken(value);notify('登录成功','ok')
+  await api.loginAdmin(value)
+  setAuthed(true);notify('登录成功','ok')
  },'登录中…')}
- useEffect(()=>{if(data)void run(async()=>{
-  const saved=sessionStorage.getItem('pixel-admin')
-  if(saved){await api.verifyAdminToken(saved);setToken(saved)}
- })},[])
+ useEffect(()=>{
+  try{sessionStorage.removeItem('pixel-admin')}
+  catch(error){console.warn('无法清理旧登录信息',error)}
+  if(data)void run(async()=>{
+   const session=await api.checkAdminSession()
+   setAuthed(session.authenticated)
+  })
+ },[])
+ async function logout(){
+  const dirty=dirtyRef.current
+  if(!await confirmLeave())return
+  const ok=await run(async()=>{
+   await api.logoutAdmin()
+   setVisible(false);setAuthed(false);notify('已退出登录','ok')
+  },'退出中…')
+  if(!ok)dirtyRef.current=dirty
+ }
  function save(task:()=>Promise<unknown>,form?:HTMLFormElement,label='保存'){return run(async()=>{
   await task();form?.reset()
   try{await refresh()}catch(error){throw Error('已写入，请刷新页面核对：'+String(error))}
@@ -52,7 +65,7 @@ export function AdminPanel({dirtyRef,data,refresh,settings,saveLocalSettings,bac
  async function cleanupImages(){
   if(!await askConfirm({title:'清理未用图片',message:'将永久删除所有未被已保存文章和友链使用的图片，包括未保存草稿中的图片。请先保存所有草稿，确认继续？',confirmText:'确认清理',danger:true}))return
   void run(async()=>{
-   const r=await api.cleanupImages(token)
+   const r=await api.cleanupImages()
    notify(`已清理 ${r.deleted} 张未用图片，当前剩余 ${r.remaining} 张（约 ${Math.ceil(r.bytes/1024)} KB）`,'ok')
   },'清理中…')
  }
@@ -64,7 +77,7 @@ export function AdminPanel({dirtyRef,data,refresh,settings,saveLocalSettings,bac
  const toast=(busy||message)&&<div role={message?.kind==='err'?'alert':'status'} className={'admin-toast '+(message?.kind||'info')}>
   {busy||message?.text}{!busy&&<button aria-label="关闭提示" onClick={()=>report(undefined)}>×</button>}
  </div>
- if(data&&!token)return <main className="admin admin-login pixel-card">
+ if(data&&!authed)return <main className="admin admin-login pixel-card">
   {toast}
   <div className="admin-login-banner"><Cover id="starry"/><span><Icon name="hero" size={56}/></span></div>
   <div className="admin-login-body">
@@ -84,17 +97,17 @@ export function AdminPanel({dirtyRef,data,refresh,settings,saveLocalSettings,bac
  {toast}
  <fieldset disabled={!!busy} onInvalid={e=>notify((e.target as HTMLInputElement).validationMessage,'err')} className="min-w-0">
  <div className="admin-header"><h1><Icon name="hero"/>控制台</h1><button aria-pressed={section==='settings'} onClick={()=>switchSection('settings')}>站点设置</button>
- {data&&<><button aria-pressed={section==='posts'} onClick={()=>switchSection('posts')}>文章管理</button><button aria-pressed={section==='links'} onClick={()=>switchSection('links')}>快捷入口</button><button type="button" onClick={cleanupImages}>清理未用图片</button><button onClick={async()=>{if(!await confirmLeave())return;notify('已退出登录');setVisible(false);setToken('');sessionStorage.removeItem('pixel-admin')}}>退出登录</button></>}</div>
+ {data&&<><button aria-pressed={section==='posts'} onClick={()=>switchSection('posts')}>文章管理</button><button aria-pressed={section==='links'} onClick={()=>switchSection('links')}>快捷入口</button><button type="button" onClick={cleanupImages}>清理未用图片</button><button onClick={logout}>退出登录</button></>}</div>
  {!data&&<p className="mb-4 text-sm text-stone-600">离线预览 · 当前修改仅保存在本机浏览器</p>}
-  {section==='settings'||!data?<SettingsForm dirtyRef={dirtyRef} uploadImage={data?file=>api.uploadImage(token,file):undefined} busy={busy} notify={notify} settings={settings} submit={value=>{
-  if(data)return save(()=>api.updateSettings(token,value))
+  {section==='settings'||!data?<SettingsForm dirtyRef={dirtyRef} uploadImage={data?api.uploadImage:undefined} busy={busy} notify={notify} settings={settings} submit={value=>{
+  if(data)return save(()=>api.updateSettings(value))
   saveLocalSettings(value);notify('本地设置已应用','ok');return true
  }}/>:section==='links'?<LinksManager dirtyRef={dirtyRef} notify={notify} links={data.shortcuts} busy={busy}
-   reorder={ids=>save(()=>api.reorderShortcuts(token,ids),undefined,'排序')}
-   add={(item,form)=>save(()=>api.addShortcut(token,item),form,'添加')}
-   update={(id,item)=>save(()=>api.updateShortcut(token,id,item),undefined,'保存')}
-   remove={id=>remove(()=>api.deleteShortcut(token,id))}/>:<PostEditor dirtyRef={dirtyRef} uploadImage={file=>api.uploadImage(token,file)} busy={busy} notify={notify} posts={data.posts} remove={id=>remove(()=>api.deletePost(token,id))}
-  publish={(draft,id)=>save(()=>id?api.updatePost(token,id,draft):api.createPost(token,draft),undefined,id?'保存':'发布')}/>} 
+   reorder={ids=>save(()=>api.reorderShortcuts(ids),undefined,'排序')}
+   add={(item,form)=>save(()=>api.addShortcut(item),form,'添加')}
+   update={(id,item)=>save(()=>api.updateShortcut(id,item),undefined,'保存')}
+   remove={id=>remove(()=>api.deleteShortcut(id))}/>:<PostEditor dirtyRef={dirtyRef} uploadImage={api.uploadImage} busy={busy} notify={notify} posts={data.posts} remove={id=>remove(()=>api.deletePost(id))}
+  publish={(draft,id)=>save(()=>id?api.updatePost(id,draft):api.createPost(draft),undefined,id?'保存':'发布')}/>}
  </fieldset></main>
 }
 
